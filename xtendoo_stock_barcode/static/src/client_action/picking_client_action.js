@@ -4,7 +4,7 @@ import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { QtyWizard } from "../components/qty_wizard/qty_wizard";
 import { ProductDetailView } from "../components/product_detail/product_detail";
@@ -36,6 +36,7 @@ export class XtendooStockBarcodePickingClientAction extends Component {
             lastMessageSuccess: false,
             isWarning: false,
             detailLine: null, // Línea seleccionada para ver el detalle
+            lineFilter: "", // Texto del buscador de líneas
         });
 
         useBus(this.barcodeService.bus, "barcode_scanned", (ev) =>
@@ -48,6 +49,60 @@ export class XtendooStockBarcodePickingClientAction extends Component {
 
         this.longPressTimer = null;
         this.isLongPress = false;
+
+        // Cola de operaciones: las pulsaciones rápidas se envían en orden y la pantalla se
+        // refresca una sola vez cuando se vacía (antes se recargaba todo en cada pulsación).
+        this._queue = Promise.resolve();
+        this._pending = 0;
+        this._refreshTimer = null;
+        onWillUnmount(() => clearTimeout(this._refreshTimer));
+    }
+
+    _enqueue(task) {
+        this._pending++;
+        this._queue = this._queue
+            .then(task)
+            .catch((error) => console.error("Error en la cola de operaciones:", error))
+            .finally(() => {
+                this._pending--;
+                if (this._pending === 0) {
+                    this._scheduleRefresh();
+                }
+            });
+        return this._queue;
+    }
+
+    _scheduleRefresh() {
+        clearTimeout(this._refreshTimer);
+        this._refreshTimer = setTimeout(() => {
+            if (this._pending === 0) {
+                this.loadData();
+            }
+        }, 250);
+    }
+
+    _normalizeText(value) {
+        return String(value ?? "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase();
+    }
+
+    /** Cada palabra del buscador debe aparecer en producto, código de barras o albarán. */
+    lineMatchesFilter(line) {
+        const terms = this._normalizeText(this.state.lineFilter).split(/\s+/).filter(Boolean);
+        if (!terms.length) {
+            return true;
+        }
+        const haystack = this._normalizeText(
+            [
+                line.product_name,
+                line.product_barcode,
+                line.picking_name,
+                ...(line.picking_names || []),
+            ].join(" ")
+        );
+        return terms.every((term) => haystack.includes(term));
     }
 
     playSound(type) {
@@ -129,7 +184,11 @@ export class XtendooStockBarcodePickingClientAction extends Component {
 
     async onBarcodeScanned(barcode) {
         if (!this.state.picking || this.state.picking.state === 'done') return;
+        // Las lecturas se procesan en orden, sin pisarse entre ellas.
+        return this._enqueue(() => this._processBarcode(barcode));
+    }
 
+    async _processBarcode(barcode) {
         try {
             let result;
             if (this.mode === 'aggregated') {
@@ -147,7 +206,7 @@ export class XtendooStockBarcodePickingClientAction extends Component {
                 } else {
                     this.playSound('success');
                 }
-                await this.loadData(); // Recargar líneas para actualizar la interfaz
+                this._scheduleRefresh(); // una sola recarga al terminar la ráfaga de lecturas
             } else if (result.type === 'excess_confirmation') {
                 this.playSound('excess');
                 this.dialogService.add(ConfirmationDialog, {
@@ -190,35 +249,31 @@ export class XtendooStockBarcodePickingClientAction extends Component {
         const originalQty = line.qty_done;
         line.qty_done = line.qty_demand;
 
-        try {
-            let result;
-            if (this.mode === 'aggregated') {
-                result = await this.orm.call("stock.picking", "action_xt_complete_aggregated_line", [line.move_ids]);
-            } else {
-                result = await this.orm.call("stock.picking", "action_xt_complete_line", [this.pickingId, line.id]);
-            }
-
-            if (result.success) {
-                // Sincronización inmediata
-                if (result.new_qty_done !== undefined) {
-                    line.qty_done = result.new_qty_done;
+        return this._enqueue(async () => {
+            try {
+                let result;
+                if (this.mode === 'aggregated') {
+                    result = await this.orm.call("stock.picking", "action_xt_complete_aggregated_line", [line.move_ids]);
+                } else {
+                    result = await this.orm.call("stock.picking", "action_xt_complete_line", [this.pickingId, line.id]);
                 }
-                this.state.lastMessage = _t("Línea completada correctamente.");
-                this.state.lastMessageSuccess = true;
-                this.playSound('success');
-                await this.loadData();
-            } else {
+                if (result.success) {
+                    this.state.lastMessage = _t("Línea completada correctamente.");
+                    this.state.lastMessageSuccess = true;
+                    this.playSound('success');
+                } else {
+                    line.qty_done = originalQty;
+                    this.state.lastMessage = result.error || _t("Error al completar la línea.");
+                    this.state.lastMessageSuccess = false;
+                    this.playSound('error');
+                }
+            } catch (error) {
                 line.qty_done = originalQty;
-                this.state.lastMessage = result.error || _t("Error al completar la línea.");
+                this.state.lastMessage = error.message?.data?.message || error.message || _t("Error inesperado al completar la línea.");
                 this.state.lastMessageSuccess = false;
                 this.playSound('error');
             }
-        } catch (error) {
-            line.qty_done = originalQty;
-            this.state.lastMessage = error.message?.data?.message || error.message || _t("Error inesperado al completar la línea.");
-            this.state.lastMessageSuccess = false;
-            this.playSound('error');
-        }
+        });
     }
 
     async resetLine(line) {
@@ -228,16 +283,17 @@ export class XtendooStockBarcodePickingClientAction extends Component {
         const originalQty = line.qty_done;
         line.qty_done = 0;
 
-        try {
-            if (this.mode === 'aggregated') {
-                await this.orm.call("stock.picking", "action_xt_reset_aggregated_line", [line.move_ids]);
-            } else {
-                await this.orm.call("stock.picking", "action_xt_reset_line", [this.pickingId, line.id]);
+        return this._enqueue(async () => {
+            try {
+                if (this.mode === 'aggregated') {
+                    await this.orm.call("stock.picking", "action_xt_reset_aggregated_line", [line.move_ids]);
+                } else {
+                    await this.orm.call("stock.picking", "action_xt_reset_line", [this.pickingId, line.id]);
+                }
+            } catch (error) {
+                line.qty_done = originalQty;
             }
-            await this.loadData();
-        } catch (error) {
-            line.qty_done = originalQty;
-        }
+        });
     }
 
     async adjustQty(line, qty) {
@@ -246,73 +302,40 @@ export class XtendooStockBarcodePickingClientAction extends Component {
         const val = parseFloat(qty);
         if (isNaN(val) || val === 0) return;
 
-        // Actualización optimista para feedback inmediato en UI
-        const originalQty = line.qty_done;
-        line.qty_done = Math.max(0, originalQty + val);
-
-        try {
-            let result;
-            if (this.mode === 'aggregated') {
-                result = await this.orm.call("stock.picking", "action_xt_add_aggregated_qty", [line.move_ids, val]);
-            } else {
-                result = await this.orm.call("stock.picking", "action_xt_adjust_qty", [this.pickingId, line.id, val]);
-            }
-
-            if (result && result.success) {
-                // Sincronización con el valor real del servidor
-                if (result.new_qty_done !== undefined) {
-                    line.qty_done = result.new_qty_done;
-                }
-
-                this.state.lastMessage = result.message || _t("Cantidad actualizada.");
-                this.state.lastMessageSuccess = true;
-                this.state.isWarning = result.excess || false;
-                if (result.excess) {
-                    this.playSound('excess');
-                } else {
-                    this.playSound('success');
-                }
-                // Refrescar datos del servidor para asegurar que pickings internos y otros estados se actualizan
-                await this.loadData();
-            } else if (result && result.type === 'excess_confirmation') {
-                // Revertir para preguntar
-                line.qty_done = originalQty;
-                this.playSound('excess');
-                this.dialogService.add(ConfirmationDialog, {
-                    body: result.message || result.error,
-                    confirm: async () => {
-                        let forceResult;
-                        if (this.mode === 'aggregated') {
-                            forceResult = await this.orm.call("stock.picking", "action_xt_add_aggregated_qty", [line.move_ids, val, true]);
-                        } else {
-                            forceResult = await this.orm.call("stock.picking", "action_xt_adjust_qty", [this.pickingId, line.id, val, true]);
-                        }
-                        if (forceResult && forceResult.success) {
-                            if (forceResult.new_qty_done !== undefined) {
-                                line.qty_done = forceResult.new_qty_done;
-                            }
-                            this.state.lastMessage = forceResult.message || "";
-                            this.state.lastMessageSuccess = true;
-                            this.state.isWarning = true;
-                            this.playSound('success');
-                            await this.loadData();
-                        }
-                    },
-                    cancel: () => {},
-                });
-            } else {
-                line.qty_done = originalQty;
-                if (result && result.error) {
-                    this.notificationService.add(result.error, { type: "danger" });
-                }
-            }
-        } catch (error) {
-            line.qty_done = originalQty;
-            this.notificationService.add(_t("Error al actualizar la cantidad."), { type: "danger" });
+        // Actualización optimista inmediata: si se supera la demanda, ésta sube (4/4).
+        line.qty_done = Math.max(0, line.qty_done + val);
+        if (line.qty_done > line.qty_demand) {
+            line.qty_demand = line.qty_done;
         }
+
+        return this._enqueue(async () => {
+            try {
+                let result;
+                if (this.mode === 'aggregated') {
+                    result = await this.orm.call("stock.picking", "action_xt_add_aggregated_qty", [line.move_ids, val]);
+                } else {
+                    result = await this.orm.call("stock.picking", "action_xt_adjust_qty", [this.pickingId, line.id, val]);
+                }
+                if (result && result.success) {
+                    this.state.lastMessage = result.message || _t("Cantidad actualizada.");
+                    this.state.lastMessageSuccess = true;
+                    this.state.isWarning = result.excess || false;
+                    this.playSound(result.excess ? 'excess' : 'success');
+                } else {
+                    if (result && result.error) {
+                        this.notificationService.add(result.error, { type: "danger" });
+                    }
+                    this._scheduleRefresh(); // volver al valor real del servidor
+                }
+            } catch (error) {
+                this.notificationService.add(_t("Error al actualizar la cantidad."), { type: "danger" });
+                this._scheduleRefresh();
+            }
+        });
     }
 
     async validatePicking() {
+        await this._queue; // que no quede ninguna cantidad por enviar
         try {
             let result;
             if (this.mode === 'aggregated') {

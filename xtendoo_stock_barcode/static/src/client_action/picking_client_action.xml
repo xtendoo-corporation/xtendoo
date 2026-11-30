@@ -31,12 +31,23 @@
                         </div>
                     </div>
                     <div class="card shadow-sm border-0">
-                        <div class="card-header bg-white fw-bold">
-                            Líneas de Movimiento
+                        <div class="card-header bg-white fw-bold d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <span>Líneas de Movimiento</span>
+                            <div class="input-group o_xt_line_filter" style="max-width: 420px;">
+                                <span class="input-group-text"><i class="fa fa-search"/></span>
+                                <input type="search" class="form-control fw-normal"
+                                       placeholder="Filtrar líneas por producto, código o albarán..."
+                                       t-model="state.lineFilter"/>
+                                <button t-if="state.lineFilter" type="button" class="btn btn-outline-secondary"
+                                        t-on-click="() => state.lineFilter = ''">
+                                    <i class="fa fa-times"/>
+                                </button>
+                            </div>
                         </div>
                         <div class="list-group list-group-flush">
                             <t t-foreach="state.picking.lines" t-as="line" t-key="line.id">
                                 <div class="list-group-item p-3"
+                                     t-if="lineMatchesFilter(line)"
                                      t-on-mousedown="() => this.onLineStart(line)"
                                      t-on-touchstart="() => this.onLineStart(line)"
                                      t-on-mouseup="() => this.onLineEnd()"
