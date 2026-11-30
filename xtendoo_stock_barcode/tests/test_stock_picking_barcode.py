@@ -397,6 +397,30 @@ class TestXtendooStockBarcode(TransactionCase):
         with self.assertRaises(UserError):
             self.picking.action_scan_barcode("BC-PROD-01")
 
+    def test_scanning_beyond_the_demand_raises_it_without_warning(self):
+        self.picking.picking_type_id.xt_barcode_allow_extra_product = True
+        self.picking.xt_barcode_source_location_id = self.source_location
+        self.picking.xt_barcode_destination_location_id = self.dest_location
+        move = self.env["stock.move"].create(
+            {
+                "picking_id": self.picking.id,
+                "product_id": self.product.id,
+                "product_uom_qty": 3,
+                "location_id": self.source_location.id,
+                "location_dest_id": self.source_location.id,
+            }
+        )
+        self.picking.action_confirm()
+        self.assertFalse(self.picking._check_barcode_excess_demand(self.product, 1.0))
+        for _i in range(4):
+            result = self.picking.action_xt_process_barcode_scan("BC-PROD-01")
+            self.assertTrue(result["success"], result)
+            self.assertNotEqual(result.get("type"), "excess_confirmation")
+        self.assertFalse(self.picking._get_barcode_excess_message(self.product))
+        self.assertEqual(move.xt_barcode_scanned_qty, 4)
+        self.assertEqual(move.product_uom_qty, 4)  # 4/4, no 4/3
+        self.assertEqual(move.xt_barcode_check_state, "complete")
+
     def test_scan_product_disallows_extra_when_disabled(self):
         self.picking.picking_type_id.xt_barcode_allow_extra_product = False
         self.picking.xt_barcode_source_location_id = self.source_location

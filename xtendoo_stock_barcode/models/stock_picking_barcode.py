@@ -11,29 +11,15 @@ class StockPicking(models.Model):
     _inherit = "stock.picking"
 
     def _check_barcode_excess_demand(self, product, quantity):
+        """Ya no se bloquea ni se pide confirmación al superar la demanda: la demanda de
+        la línea sube con lo escaneado (ver stock.move.line._xt_raise_move_demand).
+        Se mantiene el método como punto de extensión."""
         self.ensure_one()
-
-        # Si ya ha sido confirmado el exceso para este producto en este picking, no volvemos a preguntar
-        if product.id in self.xt_barcode_excess_confirmed_product_ids.ids:
-            return False
-
-        product_moves = self.move_ids.filtered(lambda m: m.product_id == product and m.state not in ("done", "cancel"))
-        total_demand = sum(product_moves.mapped("product_uom_qty"))
-        total_scanned = sum(product_moves.mapped("xt_barcode_scanned_qty"))
-
-        if total_demand > 0 and total_scanned + quantity > total_demand:
-            return _("Has superado la demanda inicial para %s (%s pedidas). ¿Deseas añadir unidades extra?", product.display_name, total_demand)
         return False
 
     def _get_barcode_excess_message(self, product):
+        """Sin aviso por exceso: escanear de más es una operación normal."""
         self.ensure_one()
-        product_moves = self.move_ids.filtered(lambda m: m.product_id == product and m.state not in ("done", "cancel"))
-        total_demand = sum(product_moves.mapped("product_uom_qty"))
-        total_scanned = sum(product_moves.mapped("xt_barcode_scanned_qty"))
-
-        if total_demand > 0 and total_scanned > total_demand:
-            excess_qty = total_scanned - total_demand
-            return _("Producto %s se ha excedido de la cantidad original en %s unidades.", product.display_name, excess_qty)
         return False
 
     def _set_barcode_feedback(self, barcode, message):
