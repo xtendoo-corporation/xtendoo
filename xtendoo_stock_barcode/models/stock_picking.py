@@ -131,6 +131,13 @@ class StockPicking(models.Model):
         string="Resumen foco PDA",
         compute="_compute_xt_barcode_guidance",
     )
+    xt_barcode_employee_id = fields.Many2one(
+        "hr.employee",
+        string="Empleado (PDA)",
+        copy=False,
+        readonly=True,
+        help="Empleado que se identificó con su PIN en la PDA al validar la operación.",
+    )
     xt_barcode_excess_confirmed_product_ids = fields.Many2many(
         "product.product",
         string="Productos con exceso confirmado",

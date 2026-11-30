@@ -5,9 +5,11 @@ import { registry } from "@web/core/registry";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { Component, onWillStart, useState } from "@odoo/owl";
+import { UserBadge } from "../employee/employee";
 
 export class XtendooStockBarcodePickingList extends Component {
     static template = "xtendoo_stock_barcode.PickingList";
+    static components = { UserBadge };
     static props = { ...standardActionServiceProps };
 
     setup() {

@@ -506,6 +506,7 @@ class StockPicking(models.Model):
                     "domain": [("id", "in", pickings_to_show.ids)],
                     "target": "current",
                     "context": self.env.context,
+                    "xt_validated_ids": pickings.ids,
                 }
 
         return {

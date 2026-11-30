@@ -10,6 +10,20 @@ _logger = logging.getLogger(__name__)
 class StockPicking(models.Model):
     _inherit = "stock.picking"
 
+    def button_validate(self):
+        """Anota el empleado identificado con PIN en la PDA (contexto) antes de validar."""
+        employee_id = self.env.context.get("xt_barcode_employee_id")
+        if employee_id:
+            self.sudo().write({"xt_barcode_employee_id": employee_id})
+        return super().button_validate()
+
+    def _xt_barcode_report_action(self):
+        """Albarán que se imprime al validar desde la PDA (extensible por otros módulos)."""
+        return self.env.ref("stock.action_report_delivery").report_action(self)
+
+    def xt_barcode_report_action(self):
+        return self._xt_barcode_report_action()
+
     def _check_barcode_excess_demand(self, product, quantity):
         """Ya no se bloquea ni se pide confirmación al superar la demanda: la demanda de
         la línea sube con lo escaneado (ver stock.move.line._xt_raise_move_demand).
@@ -941,5 +955,6 @@ class StockPicking(models.Model):
                     "domain": [("id", "in", pickings_to_show.ids)],
                     "target": "current",
                     "context": self.env.context,
+                    "xt_validated_ids": self.ids,
                 }
         return res

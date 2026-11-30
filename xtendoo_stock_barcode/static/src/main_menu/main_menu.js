@@ -6,9 +6,11 @@ import { useBus, useService } from "@web/core/utils/hooks";
 import { ManualBarcodeScanner } from "@barcodes/components/manual_barcode";
 import { standardActionServiceProps } from "@web/webclient/actions/action_service";
 import { Component, onWillStart, useState } from "@odoo/owl";
+import { UserBadge, employeeSession, requireEmployee } from "../employee/employee";
 
 export class XtendooStockBarcodeMainMenu extends Component {
     static template = "xtendoo_stock_barcode.MainMenu";
+    static components = { UserBadge };
     static props = { ...standardActionServiceProps };
 
     setup() {
@@ -69,6 +71,26 @@ export class XtendooStockBarcodeMainMenu extends Component {
         return this.openAction("xtendoo_stock_barcode.action_xtendoo_stock_barcode_pickings");
     }
 
+    /** Entrar en Entradas, Entregas o Transferencias internas exige identificarse con el PIN. */
+    async enterSection(openAction) {
+        if (!(await requireEmployee(this.dialogService))) {
+            return false;
+        }
+        return openAction.call(this);
+    }
+
+    enterIncoming() {
+        return this.enterSection(this.openIncomingAction);
+    }
+
+    enterDeliveries() {
+        return this.enterSection(this.openDeliveriesAction);
+    }
+
+    enterInternal() {
+        return this.enterSection(this.openInternalAction);
+    }
+
     async openIncomingAction() {
         return this.actionService.doAction({
             type: "ir.actions.client",
@@ -101,6 +123,10 @@ export class XtendooStockBarcodeMainMenu extends Component {
         this.state.lastBarcode = barcode;
         const result = await this.orm.call("stock.picking", "action_xt_barcode_scan_from_main_menu", [barcode]);
         if (result.action) {
+            // Abrir una operación escaneando también exige estar identificado.
+            if (!employeeSession.id && !(await requireEmployee(this.dialogService))) {
+                return false;
+            }
             this.state.lastMessage = _t("Código procesado correctamente.");
             return this.actionService.doAction(result.action);
         }

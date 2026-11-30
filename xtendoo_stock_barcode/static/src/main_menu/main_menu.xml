@@ -14,6 +14,7 @@
                                             Menú principal clásico para abrir o crear operaciones escaneando códigos.
                                         </p>
                                     </div>
+                                    <UserBadge/>
                                 </div>
 
                                 <div class="alert alert-info mb-4" role="alert">
@@ -28,17 +29,17 @@
                                 <div class="row g-3 mb-4">
 
                                     <div class="col-md-4">
-                                        <button type="button" class="btn btn-outline-primary w-100 py-3" t-on-click="openIncomingAction">
+                                        <button type="button" class="btn btn-outline-primary w-100 py-3" t-on-click="enterIncoming">
                                             Entradas
                                         </button>
                                     </div>
                                     <div class="col-md-4">
-                                        <button type="button" class="btn btn-outline-primary w-100 py-3" t-on-click="openDeliveriesAction">
+                                        <button type="button" class="btn btn-outline-primary w-100 py-3" t-on-click="enterDeliveries">
                                             Entregas
                                         </button>
                                     </div>
                                     <div class="col-md-4">
-                                        <button type="button" class="btn btn-outline-primary w-100 py-3" t-on-click="openInternalAction">
+                                        <button type="button" class="btn btn-outline-primary w-100 py-3" t-on-click="enterInternal">
                                             Transferencias internas
                                         </button>
                                     </div>

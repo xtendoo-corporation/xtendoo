@@ -15,6 +15,7 @@ Permite operar pickings desde una vista clásica usando el handler nativo de có
     "license": "AGPL-3",
     "depends": [
         "stock",
+        "hr",
         "barcodes",
         "barcodes_gs1_nomenclature",
     ],
@@ -31,6 +32,8 @@ Permite operar pickings desde una vista clásica usando el handler nativo de có
         "web.assets_backend": [
             "xtendoo_stock_barcode/static/src/scss/stock_barcode.scss",
             "xtendoo_stock_barcode/static/src/pda/*.js",
+            "xtendoo_stock_barcode/static/src/employee/employee.js",
+            "xtendoo_stock_barcode/static/src/employee/employee.xml",
             "xtendoo_stock_barcode/static/src/components/qty_wizard/qty_wizard.js",
             "xtendoo_stock_barcode/static/src/components/qty_wizard/qty_wizard.xml",
             "xtendoo_stock_barcode/static/src/components/product_detail/product_detail.js",

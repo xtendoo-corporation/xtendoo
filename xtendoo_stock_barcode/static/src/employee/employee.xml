@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="xtendoo_stock_barcode.EmployeePinDialog">
+        <Dialog size="'md'" title="'Identifícate con tu PIN'">
+            <div class="text-center">
+                <p class="text-muted">Introduce el PIN de empleado para continuar.</p>
+                <input type="password" inputmode="numeric" autocomplete="off"
+                       class="form-control form-control-lg text-center"
+                       placeholder="PIN"
+                       t-ref="pinInput"
+                       t-model="state.pin"
+                       t-on-keydown="onKeydown"/>
+                <div t-if="state.error" class="alert alert-danger mt-3 mb-0" role="alert">
+                    <t t-esc="state.error"/>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary btn-lg" t-on-click="confirm"
+                        t-att-disabled="state.busy or !state.pin">
+                    Aceptar
+                </button>
+                <button class="btn btn-secondary btn-lg" t-on-click="props.close">
+                    Cancelar
+                </button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="xtendoo_stock_barcode.UserBadge">
+        <button type="button" class="btn btn-light shadow-sm py-2 px-3 o_xt_user_badge"
+                t-on-click="changeUser">
+            <i class="fa fa-user me-2"/>
+            <span class="fw-bold"><t t-esc="userName"/></span>
+            <span class="text-muted ms-2 small">· Cambiar usuario</span>
+        </button>
+    </t>
+</templates>

@@ -10,6 +10,10 @@
                 <field name="xt_barcode_supported" invisible="1"/>
             </xpath>
 
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="xt_barcode_employee_id" invisible="not xt_barcode_employee_id"/>
+            </xpath>
+
             <xpath expr="//header" position="inside">
                 <button name="action_xt_barcode_open_pda"
                         type="object"

@@ -21,12 +21,17 @@
                                         <span t-if="state.picking.state === 'assigned'"
                                               class="badge bg-success fs-6 shadow-sm">Preparado</span>
                                     </div>
+                                    <div t-if="employee.name" class="text-muted mb-1">
+                                        <i class="fa fa-id-badge me-1"/>Empleado:
+                                        <span class="fw-bold text-dark"><t t-esc="employee.name"/></span>
+                                    </div>
                                     <div t-if="state.picking.location_dest_name" class="text-muted fs-5">
                                         <i class="fa fa-map-marker me-1"/>
                                         Recibiendo en:
                                         <span class="fw-bold text-dark"><t t-esc="state.picking.location_dest_name"/></span>
                                     </div>
                                 </div>
+                                <UserBadge/>
                             </div>
                         </div>
                     </div>

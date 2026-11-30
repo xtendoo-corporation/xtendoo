@@ -8,10 +8,11 @@ import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 import { QtyWizard } from "../components/qty_wizard/qty_wizard";
 import { ProductDetailView } from "../components/product_detail/product_detail";
+import { UserBadge, employeeSession, requireEmployee } from "../employee/employee";
 
 export class XtendooStockBarcodePickingClientAction extends Component {
     static template = "xtendoo_stock_barcode.PickingClientAction";
-    static components = { ProductDetailView };
+    static components = { ProductDetailView, UserBadge };
     static props = { ...standardActionServiceProps };
 
     setup() {
@@ -28,6 +29,7 @@ export class XtendooStockBarcodePickingClientAction extends Component {
         this.mode = params.mode || 'standard';
         this.returnState = params.return_state || null;
 
+        this.employee = useState(employeeSession);
         this.state = useState({
             loading: true,
             updating: false,
@@ -334,21 +336,56 @@ export class XtendooStockBarcodePickingClientAction extends Component {
         });
     }
 
+    /** Albarán de las operaciones validadas (se descarga/abre como PDF). */
+    async printReport(pickingIds) {
+        if (!pickingIds || !pickingIds.length) {
+            return;
+        }
+        try {
+            const action = await this.orm.call("stock.picking", "xt_barcode_report_action", [pickingIds]);
+            await this.actionService.doAction(action);
+        } catch (error) {
+            console.error("Error al generar el albarán:", error);
+            this.notificationService.add(_t("No se pudo generar el albarán."), { type: "warning" });
+        }
+    }
+
+    /** Tras cerrarse el asistente (p. ej. entrega parcial) imprime si la operación quedó hecha. */
+    async printIfDone(pickingIds) {
+        try {
+            const pickings = await this.orm.read("stock.picking", pickingIds, ["state"]);
+            await this.printReport(pickings.filter((p) => p.state === "done").map((p) => p.id));
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
     async validatePicking() {
         await this._queue; // que no quede ninguna cantidad por enviar
+        // Quien valida debe estar identificado con su PIN: queda anotado en la operación.
+        if (!employeeSession.id && !(await requireEmployee(this.dialogService))) {
+            return;
+        }
+        const kwargs = { context: { xt_barcode_employee_id: employeeSession.id } };
         try {
             let result;
             if (this.mode === 'aggregated') {
-                result = await this.orm.call("stock.picking", "action_xt_validate_aggregated_pickings", [this.locationId]);
+                result = await this.orm.call("stock.picking", "action_xt_validate_aggregated_pickings", [this.locationId], kwargs);
             } else {
-                result = await this.orm.call("stock.picking", "action_xt_barcode_validate", [[this.pickingId]]);
+                result = await this.orm.call("stock.picking", "action_xt_barcode_validate", [[this.pickingId]], kwargs);
             }
 
-            if (result && result.action) {
-                return this.actionService.doAction(result.action);
-            }
-            if (result && typeof result === 'object' && result.type) {
-                return this.actionService.doAction(result);
+            const action = result && result.action ? result.action : (result && typeof result === 'object' && result.type ? result : null);
+            if (action) {
+                if (result.xt_validated_ids && result.xt_validated_ids.length) {
+                    await this.printReport(result.xt_validated_ids);
+                    return this.actionService.doAction(action);
+                }
+                // Asistente intermedio (p. ej. entrega parcial): se imprime si al cerrarlo quedó validada.
+                const ids = this.mode === 'aggregated' ? [] : [this.pickingId];
+                return this.actionService.doAction(action, {
+                    onClose: () => ids.length && this.printIfDone(ids),
+                });
             }
 
             // Si llegamos aquí sin redirección, es que se ha validado (éxito manual o sin wizard)
@@ -358,6 +395,9 @@ export class XtendooStockBarcodePickingClientAction extends Component {
 
             if (result && result.success) {
                 this.notificationService.add(result.message || _t("Operación validada correctamente."), { type: "success" });
+                if (result.xt_validated_ids && result.xt_validated_ids.length) {
+                    await this.printReport(result.xt_validated_ids);
+                }
                 if (result.finished) {
                     // Esperar un poco para que el usuario vea el mensaje antes de salir si es automático
                     setTimeout(() => this.exitAction(), 2000);
@@ -371,6 +411,7 @@ export class XtendooStockBarcodePickingClientAction extends Component {
                 this.playSound('error');
             } else {
                 // Caso por defecto: se ha validado pero no hay respuesta estructurada (ej. button_validate directo)
+                await this.printReport(this.mode === 'aggregated' ? [] : [this.pickingId]);
                 await this.loadData();
             }
         } catch (error) {
