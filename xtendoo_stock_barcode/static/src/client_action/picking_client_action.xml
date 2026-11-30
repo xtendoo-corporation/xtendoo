@@ -7,7 +7,7 @@
                     <i class="fa fa-circle-o-notch fa-spin fa-3x fa-fw text-primary"/>
                     <span class="sr-only">Cargando...</span>
                 </div>
-                <t t-else="">
+                <t t-elif="state.picking">
                     <div class="card shadow-sm border-0 mb-3">
                         <div class="card-body p-4">
                             <div class="d-flex justify-content-between align-items-center">
@@ -46,6 +46,12 @@
                                         <!-- Primera línea: Nombre del producto -->
                                         <div class="row g-0 mb-2">
                                             <div class="col-12 fw-bold fs-5"><t t-esc="line.product_name"/></div>
+                                        </div>
+                                        <!-- Albarán(es) de origen de la línea (vistas agrupadas) -->
+                                        <div t-if="line.picking_names and line.picking_names.length" class="row g-0 mb-2 text-muted">
+                                            <div class="col-12">
+                                                <i class="fa fa-file-text-o me-1"/> <t t-esc="line.picking_names.join(', ')"/>
+                                            </div>
                                         </div>
                                         <!-- Segunda línea: Barcode y Ubicación Destino -->
                                         <div class="row g-0 mb-3 align-items-center text-muted">
@@ -93,7 +99,7 @@
                 </t>
             </div>
             <!-- Botones estáticos abajo -->
-            <div t-if="!state.loading" class="fixed-bottom bg-white border-top w-100 shadow-lg">
+            <div t-if="!state.loading and state.picking" class="fixed-bottom bg-white border-top w-100 shadow-lg">
                 <div t-if="state.lastMessage" class="px-3 py-3 border-bottom border-top border-3"
                      t-att-class="state.lastMessageSuccess ? (state.isWarning ? 'bg-warning-subtle text-warning-emphasis border-warning' : 'bg-success-subtle text-success-emphasis border-success') : 'bg-danger-subtle text-danger-emphasis border-danger'">
                     <div class="d-flex align-items-baseline">

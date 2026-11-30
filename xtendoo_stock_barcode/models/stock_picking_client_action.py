@@ -278,6 +278,7 @@ class StockPicking(models.Model):
                     "product_name": m.product_id.display_name,
                     "product_barcode": m.product_id.barcode,
                     "picking_name": m.picking_id.name,
+                    "picking_names": [],
                     "qty_done": 0,
                     "qty_demand": 0,
                     "location_id": m.location_id.id,
@@ -286,6 +287,8 @@ class StockPicking(models.Model):
                     "location_dest_name": m.location_dest_id.display_name,
                     "move_ids": [],
                 }
+            if m.picking_id.name not in product_data[p_id]["picking_names"]:
+                product_data[p_id]["picking_names"].append(m.picking_id.name)
             product_data[p_id]["qty_done"] += m.xt_barcode_scanned_qty
             product_data[p_id]["qty_demand"] += m.product_uom_qty
             product_data[p_id]["move_ids"].append(m.id)

@@ -71,6 +71,10 @@ class TestAggregatedInternalTransfers(TransactionCase):
 
         prod_1_line = next(l for l in lines if l['product_id'] == self.product_1.id)
         self.assertEqual(prod_1_line['qty_demand'], 15, "Total demand for Product 1 should be 10 + 5 = 15")
+        self.assertCountEqual(
+            prod_1_line['picking_names'], [self.picking_1.name, self.picking_2.name],
+            "La línea debe indicar de qué albaranes viene",
+        )
 
         prod_2_line = next(l for l in lines if l['product_id'] == self.product_2.id)
         self.assertEqual(prod_2_line['qty_demand'], 20, "Total demand for Product 2 should be 20")
