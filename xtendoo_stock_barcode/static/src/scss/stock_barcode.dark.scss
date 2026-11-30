@@ -145,3 +145,15 @@
         color: var(--xsb-ink) !important;
     }
 }
+
+// Barra de desplazamiento en oscuro (ver la hoja clara: el layout de Odoo la oculta).
+.o_web_client > .o_action_manager > .o_action.o_xtendoo_stock_barcode {
+    scrollbar-color: #6f6a63 #1f1e1c;
+    &::-webkit-scrollbar-track {
+        background: #1f1e1c;
+    }
+    &::-webkit-scrollbar-thumb {
+        background: #6f6a63;
+        border-color: #1f1e1c;
+    }
+}

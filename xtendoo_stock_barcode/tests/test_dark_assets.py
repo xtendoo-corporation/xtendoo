@@ -35,3 +35,10 @@ class TestStockBarcodeDarkAssets(TransactionCase):
             self.assertIn(selector, content)
         # Funciona con y sin el tema Xtd: tokens del tema con valor de reserva.
         self.assertIn("var(--xtd-surface, #232220)", content)
+
+    def test_scrollbar_is_visible_in_light_and_dark(self):
+        base = Path(__file__).resolve().parents[1] / "static/src/scss"
+        for name in ("stock_barcode.scss", "stock_barcode.dark.scss"):
+            content = (base / name).read_text()
+            self.assertIn("scrollbar-color", content, name)
+

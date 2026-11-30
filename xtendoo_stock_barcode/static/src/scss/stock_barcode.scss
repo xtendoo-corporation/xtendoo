@@ -1,3 +1,25 @@
+// Barra de desplazamiento visible en escritorio. El layout de Odoo la oculta en
+// `.o_action` (scrollbar-width: none y ::-webkit-scrollbar { display: none } desde lg)
+// y el tema Xtd la deja casi transparente; hace falta más especificidad que ambos.
+.o_web_client > .o_action_manager > .o_action.o_xtendoo_stock_barcode {
+    scrollbar-width: auto !important;
+    scrollbar-color: #8b8790 #e9e7e3;
+    -ms-overflow-style: auto;
+    &::-webkit-scrollbar {
+        display: block !important;
+        width: 14px;
+        height: 14px;
+    }
+    &::-webkit-scrollbar-track {
+        background: #e9e7e3;
+    }
+    &::-webkit-scrollbar-thumb {
+        background: #8b8790;
+        border: 3px solid #e9e7e3;
+        border-radius: 999px;
+    }
+}
+
 .o_xtendoo_stock_barcode {
     // Local overrides for the module
     --primary: #000000;
