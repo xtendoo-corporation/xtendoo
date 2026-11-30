@@ -21,10 +21,12 @@ export class XtendooStockBarcodePickingClientAction extends Component {
         this.orm = useService("orm");
         this.dialogService = useService("dialog");
 
-        this.pickingId = this.props.action.params.picking_id;
-        this.locationId = this.props.action.params.location_id;
-        this.mode = this.props.action.params.mode || 'standard';
-        this.returnState = this.props.action.params.return_state || null;
+        // Al volver atrás con el navegador los params de la acción pueden perderse.
+        const params = this.props.action.params || {};
+        this.pickingId = params.picking_id;
+        this.locationId = params.location_id;
+        this.mode = params.mode || 'standard';
+        this.returnState = params.return_state || null;
 
         this.state = useState({
             loading: true,
@@ -113,6 +115,12 @@ export class XtendooStockBarcodePickingClientAction extends Component {
             this.state.picking = picking;
         } catch (error) {
             this.notificationService.add(_t("Error al cargar datos."), { type: "danger" });
+            if (!this.state.picking) {
+                // Sin datos que mostrar (p. ej. al volver atrás con el navegador): al menú principal.
+                this.actionService.doAction("xtendoo_stock_barcode.action_xtendoo_stock_barcode_main_menu", {
+                    clear_breadcrumbs: true,
+                });
+            }
         } finally {
             this.state.loading = false;
             this.state.updating = false;
