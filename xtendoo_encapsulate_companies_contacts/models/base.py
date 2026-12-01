@@ -152,8 +152,11 @@ class Base(models.AbstractModel):
                 _logger.info(f"[xtendoo_encapsulate_companies_contacts] No se asigna company_id en modelo {self._name}. Vals: {val_dict}")
 
         # Asegurar que vals_list es una lista
-        if not isinstance(vals_list, list):
+        # (hr.employee llama a create con una tupla vía zip(*...))
+        if isinstance(vals_list, dict):
             vals_list = [vals_list]
+        elif not isinstance(vals_list, list):
+            vals_list = list(vals_list)
 
         # Procesar cada elemento
         for val_dict in vals_list:

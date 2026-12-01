@@ -15,8 +15,10 @@ class ResCompany(models.Model):
     def create(self, vals_list):
         self.sudo()._xt_ensure_company_partners_shared()
 
-        if not isinstance(vals_list, list):
+        if isinstance(vals_list, dict):
             vals_list = [vals_list]
+        elif not isinstance(vals_list, list):
+            vals_list = list(vals_list)
         prepared_vals_list = [vals.copy() for vals in vals_list]
         no_partner_vals_list = [
             vals

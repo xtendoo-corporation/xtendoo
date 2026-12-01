@@ -6,7 +6,7 @@ class ResPartnerBank(models.Model):
 
     def create(self, vals_list):
         # Si es una lista de diccionarios
-        if isinstance(vals_list, list):
+        if isinstance(vals_list, (list, tuple)):
             for vals in vals_list:
                 if 'company_id' not in vals or not vals['company_id']:
                     vals['company_id'] = self.env.company.id
