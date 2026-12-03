@@ -9,7 +9,7 @@
         <link rel="preconnect" href="https://fonts.googleapis.com"/>
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap"/>
-        <link rel="stylesheet" href="/xtendoo_hotel_kiosk/static/src/css/kiosk.css?v=7"/>
+        <link rel="stylesheet" href="/xtendoo_hotel_kiosk/static/src/css/kiosk.css?v=9"/>
     </head>
     <body>
         <div id="wrap" class="hk-wrap">
@@ -41,65 +41,50 @@
                     <span>🏷 Ofertas solo para clientes</span>
                 </div>
             </t>
-            <form class="hk-form" action="/sorteo/enviar" method="post" autocomplete="off">
+            <form class="hk-form hk-wizard" action="/sorteo/enviar" method="post" autocomplete="off" novalidate="novalidate" t-att-data-start="start_step or 0">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                <h2>Tu ficha de cliente</h2>
-                <p class="hk-sub">2 minutos · participas automáticamente en el sorteo</p>
+                <div class="hk-steps" aria-hidden="true"><i class="on"/><i/><i/></div>
                 <div t-if="error" class="hk-error" role="alert"><t t-out="error"/></div>
 
-                <div class="hk-sec">Sobre ti</div>
-                <div class="hk-row">
-                    <div><label for="hk_name">Nombre *</label><input id="hk_name" type="text" name="name" required="required" t-att-value="values.get('name')"/></div>
-                    <div><label for="hk_lastname">Apellidos *</label><input id="hk_lastname" type="text" name="lastname" required="required" t-att-value="values.get('lastname')"/></div>
-                </div>
+                <section class="hk-step on">
+                    <div class="hk-sec">Paso 1 de 3 · Sobre ti</div>
+                    <h2>¿Cómo te llamas?</h2>
+                    <label for="hk_name">Nombre *</label>
+                    <input id="hk_name" type="text" name="name" required="required" t-att-value="values.get('name')"/>
+                    <label for="hk_lastname">Apellidos *</label>
+                    <input id="hk_lastname" type="text" name="lastname" required="required" t-att-value="values.get('lastname')"/>
+                </section>
 
-                <div class="hk-sec">Contacto</div>
-                <div class="hk-row">
-                    <div class="hk-grow"><label for="hk_email">Correo electrónico *</label><input id="hk_email" type="email" name="email" required="required" t-att-value="values.get('email')"/></div>
-                    <div><label for="hk_phone">Teléfono</label><input id="hk_phone" type="tel" name="phone" t-att-value="values.get('phone')"/></div>
-                </div>
+                <section class="hk-step">
+                    <div class="hk-sec">Paso 2 de 3 · Contacto</div>
+                    <h2>¿Cómo te contactamos?</h2>
+                    <label for="hk_email">Correo electrónico *</label>
+                    <input id="hk_email" type="email" name="email" required="required" t-att-value="values.get('email')"/>
+                    <label for="hk_phone">Teléfono <span class="hk-opt">(opcional)</span></label>
+                    <input id="hk_phone" type="tel" name="phone" t-att-value="values.get('phone')"/>
+                </section>
 
-                <div class="hk-sec">Dónde vives</div>
-                <div class="hk-row">
-                    <div class="hk-grow2"><label for="hk_street">Dirección</label><input id="hk_street" type="text" name="street" t-att-value="values.get('street')"/></div>
-                    <div class="hk-small"><label for="hk_zip">C.P.</label><input id="hk_zip" type="text" name="zip" t-att-value="values.get('zip')"/></div>
-                </div>
-                <div class="hk-row">
-                    <div><label for="hk_city">Ciudad</label><input id="hk_city" type="text" name="city" t-att-value="values.get('city')"/></div>
-                    <div>
-                        <label for="hk_country">País</label>
-                        <select id="hk_country" name="country_id">
-                            <t t-foreach="countries" t-as="country">
-                                <option t-att-value="country.id"
-                                        t-att-selected="(values.get('country_id') and str(country.id) == values.get('country_id')) or (not values.get('country_id') and country == default_country)">
-                                    <t t-out="country.name"/>
-                                </option>
-                            </t>
-                        </select>
-                    </div>
-                </div>
+                <section class="hk-step">
+                    <div class="hk-sec">Paso 3 de 3 · Privacidad</div>
+                    <h2>Último paso</h2>
+                    <label class="hk-check">
+                        <input type="checkbox" name="consent" value="1" required="required"/>
+                        <span>Acepto las bases del sorteo y el tratamiento de mis datos (<a href="/privacy" target="_blank">política de privacidad</a>). *</span>
+                    </label>
+                    <label class="hk-check">
+                        <input type="checkbox" name="marketing" value="1"/>
+                        <span>Quiero recibir ofertas y novedades por email. <em>(opcional)</em></span>
+                    </label>
+                </section>
 
-                <div class="hk-sec">Privacidad</div>
-                <label class="hk-check">
-                    <input type="checkbox" name="consent" value="1"/>
-                    <span>Acepto las bases del sorteo y el tratamiento de mis datos (<a href="/privacy" target="_blank">política de privacidad</a>). *</span>
-                </label>
-                <label class="hk-check">
-                    <input type="checkbox" name="marketing" value="1"/>
-                    <span>Quiero recibir ofertas y novedades por email. <em>(opcional)</em></span>
-                </label>
-
-                <button type="submit" class="hk-btn">Guardar y participar</button>
+                <div class="hk-msg" role="alert" hidden="hidden"/>
+                <div class="hk-nav">
+                    <button type="button" class="hk-btn hk-ghost hk-prev" hidden="hidden">Atrás</button>
+                    <button type="button" class="hk-btn hk-next">Siguiente</button>
+                    <button type="submit" class="hk-btn hk-submit" hidden="hidden">Guardar y participar</button>
+                </div>
             </form>
-            <script>
-                // Kiosco: si nadie toca la pantalla durante 2 minutos, se reinicia el formulario.
-                (function () {
-                    var t;
-                    function reset() { clearTimeout(t); t = setTimeout(function () { window.location.href = '/sorteo'; }, 120000); }
-                    ['touchstart', 'click', 'keydown', 'input'].forEach(function (e) { document.addEventListener(e, reset, true); });
-                    reset();
-                })();
-            </script>
+            <script src="/xtendoo_hotel_kiosk/static/src/js/kiosk.js?v=2"></script>
         </t>
     </template>
 

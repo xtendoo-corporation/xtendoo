@@ -51,3 +51,26 @@ body{margin:0}
 .hk-countdown i{display:block;height:100%;background:var(--gold);animation:hk-count 10s linear forwards}
 @keyframes hk-count{from{width:100%}to{width:0}}
 .hk-back{color:#8a8472;font-size:clamp(12px,1.8vh,18px)}
+
+/* Asistente por pasos */
+[hidden]{display:none !important}
+.hk-wizard{justify-content:center;padding-left:8vw;padding-right:8vw}
+.hk-steps{display:flex;gap:1vw;margin-bottom:3vh}
+.hk-steps i{flex:1;height:1vh;border-radius:9px;background:#e4dcc6}
+.hk-steps i.on{background:var(--gold2)}
+.hk-step{display:none;flex-direction:column}
+.hk-step.on{display:flex}
+.hk-step .hk-sec{margin-top:0}
+.hk-step h2{font-size:clamp(28px,4.6vh,52px);margin:1.6vh 0 .6vh;line-height:1.1}
+.hk-step .hk-sub{font-size:clamp(14px,2vh,22px);margin:0 0 .6vh}
+.hk-step label{font-size:clamp(14px,2vh,22px);margin:2vh 0 .6vh}
+.hk-step input[type=text],.hk-step input[type=email],.hk-step input[type=tel],.hk-step select{font-size:clamp(18px,3vh,32px);padding:2vh 1.4vw;border-radius:1.6vh}
+.hk-step label.hk-check{font-size:clamp(14px,2.2vh,24px);margin-top:2vh}
+.hk-step .hk-check input{width:3.6vh;height:3.6vh;min-width:26px;min-height:26px}
+.hk-opt{font-weight:400;opacity:.6}
+.hk-invalid{border-color:#b3261e !important;background:#fff6f5 !important}
+.hk-msg{color:#b3261e;font-weight:700;font-size:clamp(14px,2vh,22px);margin-top:1.6vh}
+.hk-nav{display:flex;gap:1.6vw;margin-top:3vh}
+.hk-nav .hk-btn{margin-top:0}
+.hk-nav .hk-ghost{background:none;color:var(--navy);box-shadow:none;border:2px solid var(--navy);flex:.6}
+.hk-nav .hk-next,.hk-nav .hk-submit{flex:1.4}
