@@ -146,3 +146,19 @@ class TestXtdThemeCompiledCss(TransactionCase):
             self.light, '.o_form_view .o_list_renderer table.o_list_table th[data-name="price_subtotal"]',
             "position:sticky", "min-width:6.5rem",
         )
+
+    def test_pos_highlighted_primary_button_stays_readable_on_hover(self):
+        """«Cerrar caja registradora» (button highlight btn-primary) quedaba
+        burdeos sobre burdeos al pasar el ratón: el texto de .highlight ganaba
+        al blanco del hover."""
+        if "point_of_sale" not in self.env["ir.module.module"]._installed():
+            self.skipTest("point_of_sale no está instalado")
+        pos = _compile(self.env, "point_of_sale._assets_pos")
+        self.assertRule(
+            pos, ".pos .button.highlight.btn-primary",
+            "background:var(--xtd-ink)!important", "color:#fff!important",
+        )
+        self.assertRule(
+            pos, ".pos .button.highlight.btn-primary:hover",
+            "background:var(--xtd-burgundy)!important", "color:#fff!important",
+        )
