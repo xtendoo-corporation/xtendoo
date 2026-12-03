@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_partner_view_form_kiosk" model="ir.ui.view">
+        <field name="name">res.partner.form.kiosk</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page string="Kiosco" name="kiosk" invisible="not kiosk_source and not kiosk_registration_ids">
+                    <group>
+                        <group>
+                            <field name="kiosk_source"/>
+                            <field name="kiosk_consent_date"/>
+                        </group>
+                        <group>
+                            <field name="kiosk_marketing_consent"/>
+                            <field name="kiosk_marketing_consent_date"/>
+                        </group>
+                    </group>
+                    <field name="kiosk_registration_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="campaign_id"/>
+                            <field name="marketing_consent"/>
+                        </list>
+                    </field>
+                </page>
+            </notebook>
+        </field>
+    </record>
+</odoo>

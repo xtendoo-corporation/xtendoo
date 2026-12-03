@@ -1,0 +1,53 @@
+*,*::before,*::after{box-sizing:border-box}
+.hk-wrap{box-sizing:border-box}
+body{margin:0}
+.hk-wrap{--gold:#D0A250;--gold2:#C49235;--cream:#F8F3E7;--navy:#1E3A5F;--ink:#16263d;
+  display:flex;height:100vh;overflow:hidden;margin:0;font-family:Karla,'Helvetica Neue',sans-serif;color:var(--ink);background:var(--cream)}
+.hk-hero{flex:.9;position:relative;overflow:hidden;color:#fff;padding:5vh 3vw;display:flex;flex-direction:column;
+  background:linear-gradient(180deg,rgba(30,58,95,.88) 0%,rgba(30,58,95,.55) 40%,rgba(30,58,95,.35) 65%,rgba(30,58,95,.9) 100%),url(../img/hero.jpg) center 30%/cover no-repeat #1E3A5F}
+.hk-logo{position:relative;z-index:2;font-family:'Playfair Display',Georgia,serif;letter-spacing:.35em;text-transform:uppercase;font-size:clamp(14px,2.4vh,26px)}
+.hk-logo small{display:block;font-family:Karla,sans-serif;letter-spacing:.3em;font-size:.62em;opacity:.8;margin-top:.3em}
+.hk-title{position:relative;z-index:2;font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:clamp(28px,5.2vh,56px);line-height:1.08;margin:5vh 0 2vh;color:#fff}
+.hk-title em{color:var(--gold);font-style:italic}
+.hk-chips{position:relative;z-index:2;display:flex;flex-direction:column;gap:1vh;align-items:flex-start}
+.hk-chips span{background:#ffffff26;border:1px solid #fff5;border-radius:99px;padding:1vh 1.4vw;font-size:clamp(14px,2vh,22px);backdrop-filter:blur(5px)}
+.hk-sun{position:absolute;left:50%;bottom:15vh;width:24vh;height:24vh;margin-left:-12vh;border-radius:50%;
+  background:radial-gradient(circle,#fff6d6,#ffd98a 55%,#f3b25e);box-shadow:0 0 8vh #ffd98a99}
+.hk-waves{position:absolute;left:0;right:0;bottom:0;width:100%;height:14vh}
+.hk-form{flex:1.25;padding:3.6vh 3.4vw;display:flex;flex-direction:column;justify-content:center;max-width:none}
+.hk-form h2{font-family:'Playfair Display',Georgia,serif;font-size:clamp(24px,3.4vh,40px);color:var(--navy);margin:0}
+.hk-sub{font-size:clamp(13px,1.8vh,20px);color:#667;margin:.3vh 0 0}
+.hk-error{background:#fde8e6;color:#b3261e;border-radius:10px;padding:1vh 1.2vw;margin-top:1vh;font-weight:700}
+.hk-sec{display:flex;align-items:center;gap:1vw;margin-top:1.8vh;font-weight:700;font-size:clamp(11px,1.7vh,18px);letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+.hk-sec:after{content:"";flex:1;height:1px;background:#d9d1bd}
+.hk-row{display:flex;gap:1.2vw}
+.hk-row>div{flex:1;min-width:0}.hk-row>.hk-grow{flex:1.4}.hk-row>.hk-grow2{flex:2}.hk-row>.hk-small{flex:.7}
+.hk-form label{display:block;font-weight:700;font-size:clamp(12px,1.8vh,19px);margin:1.2vh 0 .4vh}
+.hk-form input[type=text],.hk-form input[type=email],.hk-form input[type=tel],.hk-form select{
+  width:100%;font:inherit;font-size:clamp(15px,2.1vh,24px);padding:1.3vh 1.2vw;border-radius:1.2vh;border:2px solid #cfc7b3;background:#fff;color:var(--ink)}
+.hk-form input:focus,.hk-form select:focus{outline:3px solid var(--gold);border-color:var(--gold)}
+.hk-form label.hk-check{display:flex;gap:1.2vw;align-items:flex-start;font-weight:400;font-size:clamp(12px,1.65vh,18px);margin-top:1vh}
+.hk-check input{width:2.6vh;height:2.6vh;min-width:20px;min-height:20px;accent-color:var(--gold2);flex:none;margin-top:.1vh}
+.hk-check a{color:var(--navy)}
+.hk-btn{display:block;text-align:center;text-decoration:none;margin-top:2.4vh;border:0;border-radius:99px;cursor:pointer;width:100%;
+  font:700 clamp(16px,2.4vh,28px) Karla,sans-serif;padding:1.7vh 2vw;background:var(--gold);color:#241a05;box-shadow:0 .8vh 0 var(--gold2)}
+.hk-btn:active{transform:translateY(.4vh);box-shadow:0 .4vh 0 var(--gold2)}
+.hk-thanks{align-items:center;text-align:center;gap:2vh}
+.hk-thanks-icon{font-size:12vh;line-height:1}
+.hk-thanks p{font-size:clamp(16px,2.6vh,28px);max-width:40vw}
+.hk-thanks .hk-btn{max-width:30vw}
+@media (max-width:800px){
+  .hk-wrap{flex-direction:column;height:auto;min-height:100vh;overflow:auto}
+  .hk-hero{min-height:44vh;padding:4vh 6vw}
+  .hk-form{padding:3vh 6vw}
+  .hk-row{flex-direction:column;gap:0}
+  .hk-thanks p,.hk-thanks .hk-btn{max-width:none}
+}
+
+.hk-logo img{display:block;height:clamp(36px,7vh,72px);width:auto;margin-bottom:1vh}
+.hk-logo{letter-spacing:.3em}
+.hk-check-icon{width:14vh;height:14vh}
+.hk-countdown{width:30vw;max-width:100%;height:.6vh;background:#e4dcc6;border-radius:9px;overflow:hidden;margin-top:2vh}
+.hk-countdown i{display:block;height:100%;background:var(--gold);animation:hk-count 10s linear forwards}
+@keyframes hk-count{from{width:100%}to{width:0}}
+.hk-back{color:#8a8472;font-size:clamp(12px,1.8vh,18px)}

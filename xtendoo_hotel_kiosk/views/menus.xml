@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_hotel_kiosk_root" name="Kiosco Hotel" sequence="60"/>
+    <menuitem id="menu_hotel_kiosk_campaign" name="Sorteos" parent="menu_hotel_kiosk_root" action="hotel_kiosk_campaign_action" sequence="10"/>
+    <menuitem id="menu_hotel_kiosk_registration" name="Registros" parent="menu_hotel_kiosk_root" action="hotel_kiosk_registration_action" sequence="20"/>
+</odoo>

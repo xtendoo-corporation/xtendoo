@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_kiosk_campaign_user,hotel.kiosk.campaign user,model_hotel_kiosk_campaign,base.group_user,1,1,1,1
+access_kiosk_registration_user,hotel.kiosk.registration user,model_hotel_kiosk_registration,base.group_user,1,1,1,1
