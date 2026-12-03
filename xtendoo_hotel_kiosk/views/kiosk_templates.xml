@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="kiosk_layout" name="Kiosco: layout a pantalla completa">&lt;!DOCTYPE html&gt;
+<html lang="es">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <title>Hotel Flamero · Regístrate y gana</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com"/>
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap"/>
+        <link rel="stylesheet" href="/xtendoo_hotel_kiosk/static/src/css/kiosk.css?v=7"/>
+    </head>
+    <body>
+        <div id="wrap" class="hk-wrap">
+            <t t-out="0"/>
+        </div>
+    </body>
+</html>
+    </template>
+
+    <template id="kiosk_hero" name="Kiosco: panel izquierdo">
+        <aside class="hk-hero">
+            <div class="hk-logo"><img src="/xtendoo_hotel_kiosk/static/src/img/logo.png" alt="Hotel Flamero"/><small>Costa de la Luz · Matalascañas</small></div>
+            <t t-out="0"/>
+            <svg class="hk-waves" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 60 Q75 30 150 60T300 60T450 60T600 60V160H0Z" fill="#1E3A5F" opacity=".4"/>
+                <path d="M0 95 Q75 65 150 95T300 95T450 95T600 95V160H0Z" fill="#1E3A5F" opacity=".7"/>
+                <path d="M0 125 Q75 100 150 125T300 125T450 125T600 125V160H0Z" fill="#1E3A5F"/>
+            </svg>
+        </aside>
+    </template>
+
+    <template id="kiosk_page" name="Kiosco: formulario">
+        <t t-call="xtendoo_hotel_kiosk.kiosk_layout">
+            <t t-call="xtendoo_hotel_kiosk.kiosk_hero">
+                <h1 class="hk-title">Hazte cliente Flamero y <em>gana <t t-out="campaign.prize or 'una estancia'"/></em></h1>
+                <div class="hk-chips">
+                    <span>🍽 Sorteos mensuales</span>
+                    <span>🛏 Estancias en el hotel</span>
+                    <span>🏷 Ofertas solo para clientes</span>
+                </div>
+            </t>
+            <form class="hk-form" action="/sorteo/enviar" method="post" autocomplete="off">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <h2>Tu ficha de cliente</h2>
+                <p class="hk-sub">2 minutos · participas automáticamente en el sorteo</p>
+                <div t-if="error" class="hk-error" role="alert"><t t-out="error"/></div>
+
+                <div class="hk-sec">Sobre ti</div>
+                <div class="hk-row">
+                    <div><label for="hk_name">Nombre *</label><input id="hk_name" type="text" name="name" required="required" t-att-value="values.get('name')"/></div>
+                    <div><label for="hk_lastname">Apellidos *</label><input id="hk_lastname" type="text" name="lastname" required="required" t-att-value="values.get('lastname')"/></div>
+                </div>
+
+                <div class="hk-sec">Contacto</div>
+                <div class="hk-row">
+                    <div class="hk-grow"><label for="hk_email">Correo electrónico *</label><input id="hk_email" type="email" name="email" required="required" t-att-value="values.get('email')"/></div>
+                    <div><label for="hk_phone">Teléfono</label><input id="hk_phone" type="tel" name="phone" t-att-value="values.get('phone')"/></div>
+                </div>
+
+                <div class="hk-sec">Dónde vives</div>
+                <div class="hk-row">
+                    <div class="hk-grow2"><label for="hk_street">Dirección</label><input id="hk_street" type="text" name="street" t-att-value="values.get('street')"/></div>
+                    <div class="hk-small"><label for="hk_zip">C.P.</label><input id="hk_zip" type="text" name="zip" t-att-value="values.get('zip')"/></div>
+                </div>
+                <div class="hk-row">
+                    <div><label for="hk_city">Ciudad</label><input id="hk_city" type="text" name="city" t-att-value="values.get('city')"/></div>
+                    <div>
+                        <label for="hk_country">País</label>
+                        <select id="hk_country" name="country_id">
+                            <t t-foreach="countries" t-as="country">
+                                <option t-att-value="country.id"
+                                        t-att-selected="(values.get('country_id') and str(country.id) == values.get('country_id')) or (not values.get('country_id') and country == default_country)">
+                                    <t t-out="country.name"/>
+                                </option>
+                            </t>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="hk-sec">Privacidad</div>
+                <label class="hk-check">
+                    <input type="checkbox" name="consent" value="1"/>
+                    <span>Acepto las bases del sorteo y el tratamiento de mis datos (<a href="/privacy" target="_blank">política de privacidad</a>). *</span>
+                </label>
+                <label class="hk-check">
+                    <input type="checkbox" name="marketing" value="1"/>
+                    <span>Quiero recibir ofertas y novedades por email. <em>(opcional)</em></span>
+                </label>
+
+                <button type="submit" class="hk-btn">Guardar y participar</button>
+            </form>
+            <script>
+                // Kiosco: si nadie toca la pantalla durante 2 minutos, se reinicia el formulario.
+                (function () {
+                    var t;
+                    function reset() { clearTimeout(t); t = setTimeout(function () { window.location.href = '/sorteo'; }, 120000); }
+                    ['touchstart', 'click', 'keydown', 'input'].forEach(function (e) { document.addEventListener(e, reset, true); });
+                    reset();
+                })();
+            </script>
+        </t>
+    </template>
+
+    <template id="kiosk_thanks" name="Kiosco: gracias">
+        <t t-call="xtendoo_hotel_kiosk.kiosk_layout">
+            <t t-call="xtendoo_hotel_kiosk.kiosk_hero"/>
+            <section class="hk-form hk-thanks">
+                <svg class="hk-check-icon" viewBox="0 0 80 80" aria-hidden="true">
+                    <circle cx="40" cy="40" r="38" fill="none" stroke="#D0A250" stroke-width="4"/>
+                    <path d="M24 41 l11 11 l22 -24" fill="none" stroke="#C49235" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <h2>¡Gracias, <t t-out="name"/>!</h2>
+                <p t-if="campaign">Ya participas en el sorteo <strong t-out="campaign.name"/>. Te avisaremos por correo si resultas ganador.</p>
+                <p t-else="">Tus datos se han guardado correctamente. ¡Que disfrutes de tu estancia!</p>
+                <div class="hk-countdown" aria-hidden="true"><i/></div>
+                <small class="hk-back">Volviendo al inicio…</small>
+            </section>
+            <script>setTimeout(function () { window.location.href = '/sorteo'; }, 10000);</script>
+        </t>
+    </template>
+</odoo>

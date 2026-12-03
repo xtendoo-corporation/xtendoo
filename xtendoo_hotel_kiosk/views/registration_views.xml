@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hotel_kiosk_registration_view_list" model="ir.ui.view">
+        <field name="name">hotel.kiosk.registration.list</field>
+        <field name="model">hotel.kiosk.registration</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="email"/>
+                <field name="phone" optional="show"/>
+                <field name="country_id" optional="show"/>
+                <field name="campaign_id"/>
+                <field name="marketing_consent"/>
+                <field name="is_winner" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hotel_kiosk_registration_view_form" model="ir.ui.view">
+        <field name="name">hotel.kiosk.registration.form</field>
+        <field name="model">hotel.kiosk.registration</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="campaign_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="marketing_consent"/>
+                            <field name="ip_address"/>
+                            <field name="lead_id"/>
+                        </group>
+                    </group>
+                    <group string="Texto aceptado por el cliente">
+                        <field name="consent_text" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="hotel_kiosk_registration_view_search" model="ir.ui.view">
+        <field name="name">hotel.kiosk.registration.search</field>
+        <field name="model">hotel.kiosk.registration</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="email"/>
+                <field name="campaign_id"/>
+                <filter name="marketing" string="Aceptan marketing" domain="[('marketing_consent', '=', True)]"/>
+                <group>
+                    <filter name="group_campaign" string="Sorteo" context="{'group_by': 'campaign_id'}"/>
+                    <filter name="group_country" string="País" context="{'group_by': 'country_id'}"/>
+                    <filter name="group_date" string="Fecha" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="hotel_kiosk_registration_action" model="ir.actions.act_window">
+        <field name="name">Registros</field>
+        <field name="res_model">hotel.kiosk.registration</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

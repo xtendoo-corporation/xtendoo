@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hotel_kiosk_campaign_view_list" model="ir.ui.view">
+        <field name="name">hotel.kiosk.campaign.list</field>
+        <field name="model">hotel.kiosk.campaign</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="prize"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="registration_count" string="Participantes"/>
+                <field name="winner_partner_id"/>
+                <field name="state" widget="badge" decoration-info="state == 'running'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="hotel_kiosk_campaign_view_form" model="ir.ui.view">
+        <field name="name">hotel.kiosk.campaign.form</field>
+        <field name="model">hotel.kiosk.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" string="Iniciar" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_draw" string="Sortear" type="object" class="btn-primary"
+                            invisible="state != 'running'" confirm="¿Realizar el sorteo ahora? No se puede repetir."/>
+                    <button name="action_draft" string="Volver a borrador" type="object" invisible="state not in ('cancel',)"/>
+                    <button name="action_cancel" string="Cancelar" type="object" invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_registrations" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="registration_count" widget="statinfo" string="Participantes"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Sorteado" bg_color="text-bg-success" invisible="state != 'done'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Ej. Sorteo diciembre"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="prize"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                        </group>
+                        <group>
+                            <field name="mailing_list_id"/>
+                            <field name="winner_partner_id"/>
+                            <field name="draw_date"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Bases del sorteo" name="terms">
+                            <field name="terms"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="hotel_kiosk_campaign_action" model="ir.actions.act_window">
+        <field name="name">Sorteos</field>
+        <field name="res_model">hotel.kiosk.campaign</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

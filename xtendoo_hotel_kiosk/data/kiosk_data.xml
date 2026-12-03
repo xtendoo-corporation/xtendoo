@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mailing_list_kiosk" model="mailing.list">
+        <field name="name">Clientes Kiosco Hotel</field>
+    </record>
+    <record id="utm_source_kiosk" model="utm.source">
+        <field name="name">Kiosco recepción</field>
+    </record>
+    <record id="crm_tag_kiosk" model="crm.tag">
+        <field name="name">Kiosco</field>
+    </record>
+</odoo>

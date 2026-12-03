@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_kiosk_campaign_user,hotel.kiosk.campaign user,hotel.kiosk.campaign,base.group_user,crud,
+access_kiosk_registration_user,hotel.kiosk.registration user,hotel.kiosk.registration,base.group_user,crud,
