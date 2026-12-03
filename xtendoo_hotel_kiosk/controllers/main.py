@@ -15,13 +15,11 @@ class HotelKiosk(http.Controller):
 
     def _render_form(self, values=None, **extra):
         env = request.env
-        spain = env.ref('base.es', raise_if_not_found=False)
         ctx = {
-            'countries': env['res.country'].sudo().search([]),
-            'default_country': spain,
             'campaign': env['hotel.kiosk.campaign'].sudo()._get_active_campaign(),
             'values': values or {},
             'error': extra.get('error'),
+            'start_step': extra.get('step', 0),
         }
         return request.render('xtendoo_hotel_kiosk.kiosk_page', ctx)
 
@@ -34,25 +32,21 @@ class HotelKiosk(http.Controller):
     def kiosk_submit(self, **post):
         v = {k: (val or '').strip() for k, val in post.items() if isinstance(val, str)}
         if not v.get('name') or not v.get('lastname') or not EMAIL_RE.match(v.get('email', '')):
-            return self._render_form(v, error='Revisa tu nombre, apellidos y correo electrónico.')
+            step = 0 if not (v.get('name') and v.get('lastname')) else 1
+            return self._render_form(v, error='Revisa tu nombre, apellidos y correo electrónico.', step=step)
         if not post.get('consent'):
-            return self._render_form(v, error='Debes aceptar las bases y la política de privacidad para participar.')
+            return self._render_form(v, error='Debes aceptar las bases y la política de privacidad para participar.', step=2)
 
         env = request.env
         Partner = env['res.partner'].sudo()
         now = fields.Datetime.now()
         marketing = bool(post.get('marketing'))
         email = v['email'].lower()
-        country_id = int(v['country_id']) if v.get('country_id', '').isdigit() else False
 
         vals = {
             'name': f"{v['name']} {v['lastname']}",
             'email': email,
             'phone': v.get('phone') or False,
-            'street': v.get('street') or False,
-            'zip': v.get('zip') or False,
-            'city': v.get('city') or False,
-            'country_id': country_id,
         }
         partner = Partner.search([('email', '=ilike', email)], limit=1)
         if partner:
