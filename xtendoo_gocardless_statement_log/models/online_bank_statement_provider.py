@@ -27,13 +27,18 @@ class OnlineBankStatementProvider(models.Model):
     _inherit = "online.bank.statement.provider"
 
     def _gocardless_log(self, message):
-        """Post an internal note in the chatter, without notifying followers."""
+        """Log an internal note in the chatter in an independent transaction.
+
+        A UserError raised later in the same request (for instance the GoCardless
+        rate limit during a manual pull) rolls back the whole transaction. Writing
+        the note through its own cursor keeps the trace of what the connector did.
+        _message_log only inserts the message (no followers, no notifications), so
+        it does not conflict with the locks held by the main transaction.
+        """
         self.ensure_one()
-        self.sudo().message_post(
-            body=message,
-            message_type="comment",
-            subtype_xmlid="mail.mt_note",
-        )
+        with self.env.registry.cursor() as log_cr:
+            provider = self.with_env(self.env(cr=log_cr, su=True))
+            provider._message_log(body=message)
 
     def _gocardless_format_date(self, date):
         """Format a naive UTC datetime in the timezone of the provider."""
@@ -174,7 +179,36 @@ class OnlineBankStatementProvider(models.Model):
             )
         return super()._gocardless_obtain_statement_data(date_since, date_until)
 
+    def _pull(self, date_since, date_until):
+        """Pull with a per-run cache of the GoCardless transactions.
+
+        The base module asks for transactions once per statement period, that is
+        once per day in daily mode, while GoCardless allows only a few calls per
+        day and account. The whole pending range is requested once per run and
+        every period reuses that answer; the base module still splits the lines
+        into one statement per period and skips the already imported ones.
+        """
+        return super(
+            OnlineBankStatementProvider,
+            self.with_context(
+                gocardless_pull_until=date_until,
+                gocardless_transactions_cache={},
+            ),
+        )._pull(date_since, date_until)
+
     def _gocardless_request_transactions(self, date_since, date_until):
+        cache = self.env.context.get("gocardless_transactions_cache")
+        if cache is None:
+            return self._gocardless_fetch_transactions(date_since, date_until)
+        if self.id not in cache:
+            pull_until = self.env.context.get("gocardless_pull_until") or date_until
+            cache[self.id] = self._gocardless_fetch_transactions(
+                date_since, max(date_until, pull_until)
+            )
+        return cache[self.id]
+
+    def _gocardless_fetch_transactions(self, date_since, date_until):
+        """Single call to GoCardless for the given range, traced in the chatter."""
         self._gocardless_log(
             self.env._(
                 "Consultando a GoCardless los movimientos del periodo del "
@@ -206,32 +240,54 @@ class OnlineBankStatementProvider(models.Model):
             )
         )
 
+    def _get_statement_filtered_lines(
+        self,
+        unfiltered_lines,
+        statement_values,
+        statement_date_since,
+        statement_date_until,
+    ):
+        filtered_lines = super()._get_statement_filtered_lines(
+            unfiltered_lines,
+            statement_values,
+            statement_date_since,
+            statement_date_until,
+        )
+        if self.service != "gocardless":
+            return filtered_lines
+        period = {
+            "since": self._gocardless_format_date(statement_date_since),
+            "until": self._gocardless_format_date(statement_date_until),
+        }
+        if filtered_lines:
+            message = self.env._(
+                "Periodo del %(since)s al %(until)s: %(count)s movimientos nuevos "
+                "para importar.",
+                count=len(filtered_lines),
+                **period,
+            )
+        else:
+            message = self.env._(
+                "Periodo del %(since)s al %(until)s: sin movimientos nuevos que "
+                "importar.",
+                **period,
+            )
+        self._gocardless_log(message)
+        return filtered_lines
+
     def _create_or_update_statement(
         self, data, statement_date_since, statement_date_until
     ):
         statement = super()._create_or_update_statement(
             data, statement_date_since, statement_date_until
         )
-        if self.service != "gocardless":
-            return statement
-        lines = (data or ([], {}))[0] or []
-        if statement:
-            result = self.env._(
-                "Extracto actualizado: %(statement)s.",
-                statement=statement.display_name,
+        if self.service == "gocardless" and statement:
+            self._gocardless_log(
+                self.env._(
+                    "Extracto actualizado: %(statement)s.",
+                    statement=statement.display_name,
+                )
             )
-        else:
-            result = self.env._("Sin movimientos nuevos que importar.")
-        self._gocardless_log(
-            self.env._(
-                "Periodo del %(since)s al %(until)s procesado: %(count)s "
-                "movimientos recibidos del banco. %(result)s",
-                since=self._gocardless_format_date(statement_date_since),
-                until=self._gocardless_format_date(statement_date_until),
-                count=len(lines),
-                result=result,
-            )
-        )
         return statement
 
     def _schedule_next_run(self, failed_since=None):

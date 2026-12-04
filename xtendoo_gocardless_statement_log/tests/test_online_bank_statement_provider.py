@@ -95,6 +95,9 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
 
     def setUp(self):
         super().setUp()
+        # The chatter notes are written through registry.cursor(); in test mode
+        # that cursor reuses the test transaction instead of committing for real.
+        self.registry_enter_test_mode()
         self._set_valid_token()
 
     def _set_valid_token(self):
@@ -206,14 +209,85 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         self.assertIsNone(result)
         self.assertIn("no se consulta el banco", self._bodies())
 
+    def _transaction_calls(self, request_mock):
+        return [
+            call
+            for call in request_mock.call_args_list
+            if call.args[0].endswith("/transactions")
+        ]
+
     def test_pull_logs_each_period_and_statement(self):
-        with self._patch_provider_http(transactions=SAMPLE_TRANSACTIONS):
+        with self._patch_provider_http(
+            transactions=SAMPLE_TRANSACTIONS
+        ) as request_mock:
             self.provider._pull(datetime(2020, 10, 30), datetime(2020, 11, 11))
+        # Monthly mode: two periods (October and November), one bank call.
+        self.assertEqual(len(self._transaction_calls(request_mock)), 1)
         bodies = self._bodies()
-        self.assertIn("del 01/10/2020 00:00 al 01/11/2020 00:00", bodies)
-        self.assertIn("Periodo del 01/10/2020 00:00", bodies)
-        self.assertIn("2 movimientos recibidos del banco", bodies)
+        self.assertEqual(bodies.count("Consultando a GoCardless"), 1)
+        self.assertIn("del 01/10/2020 00:00 al 11/11/2020 00:00", bodies)
+        self.assertIn(
+            "Periodo del 01/10/2020 00:00 al 01/11/2020 00:00: 1 movimientos "
+            "nuevos para importar",
+            bodies,
+        )
+        self.assertIn(
+            "Periodo del 01/11/2020 00:00 al 01/12/2020 00:00: 1 movimientos "
+            "nuevos para importar",
+            bodies,
+        )
         self.assertIn("Extracto actualizado", bodies)
+
+    def test_daily_mode_requests_bank_once_per_run(self):
+        self.provider.statement_creation_mode = "daily"
+        with self._patch_provider_http(
+            transactions=SAMPLE_TRANSACTIONS
+        ) as request_mock:
+            self.provider._pull(datetime(2020, 10, 30), datetime(2020, 11, 12))
+        # 13 daily periods would be 13 calls in the base module.
+        self.assertEqual(len(self._transaction_calls(request_mock)), 1)
+        statements = self.env["account.bank.statement"].search(
+            [("journal_id", "=", self.journal.id)]
+        )
+        self.assertEqual(len(statements), 2)
+        self.assertEqual(sorted(statements.line_ids.mapped("amount")), [-15.0, 45.0])
+        bodies = self._bodies()
+        self.assertIn(
+            "Periodo del 30/10/2020 00:00 al 31/10/2020 00:00: 1 movimientos "
+            "nuevos para importar",
+            bodies,
+        )
+        self.assertIn(
+            "Periodo del 31/10/2020 00:00 al 01/11/2020 00:00: sin movimientos "
+            "nuevos que importar",
+            bodies,
+        )
+
+    def test_second_pull_does_not_reimport(self):
+        self.provider.statement_creation_mode = "daily"
+        with self._patch_provider_http(transactions=SAMPLE_TRANSACTIONS):
+            self.provider._pull(datetime(2020, 10, 30), datetime(2020, 10, 31))
+            self.provider._pull(datetime(2020, 10, 30), datetime(2020, 10, 31))
+        statements = self.env["account.bank.statement"].search(
+            [("journal_id", "=", self.journal.id)]
+        )
+        self.assertEqual(len(statements.line_ids), 1)
+        self.assertEqual(
+            self._bodies().count(
+                "Periodo del 30/10/2020 00:00 al 31/10/2020 00:00: sin movimientos"
+            ),
+            1,
+        )
+
+    def test_direct_requests_outside_a_pull_are_not_cached(self):
+        with self._patch_provider_http(
+            transactions=SAMPLE_TRANSACTIONS
+        ) as request_mock:
+            for _attempt in range(2):
+                self.provider._gocardless_request_transactions(
+                    datetime(2020, 10, 30), datetime(2020, 11, 11)
+                )
+        self.assertEqual(len(self._transaction_calls(request_mock)), 2)
 
     def test_period_without_new_lines_is_logged(self):
         statement = self.provider._create_or_update_statement(
@@ -221,8 +295,12 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         )
         self.assertFalse(statement)
         bodies = self._bodies()
-        self.assertIn("0 movimientos recibidos del banco", bodies)
-        self.assertIn("Sin movimientos nuevos que importar", bodies)
+        self.assertIn(
+            "Periodo del 01/10/2020 00:00 al 01/11/2020 00:00: sin movimientos "
+            "nuevos que importar",
+            bodies,
+        )
+        self.assertNotIn("Extracto actualizado", bodies)
 
     def test_scheduled_run_logs_next_pull(self):
         self.provider._schedule_next_run()
@@ -237,7 +315,7 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         self.assertFalse(statement)
         bodies = self._bodies()
         self.assertNotIn("Próxima consulta automática", bodies)
-        self.assertNotIn("movimientos recibidos del banco", bodies)
+        self.assertNotIn("Periodo del", bodies)
 
     def test_success_response_is_logged(self):
         with self._patch_http(200, '{"accounts": []}'):
