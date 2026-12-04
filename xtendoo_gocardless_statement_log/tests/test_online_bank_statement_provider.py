@@ -5,6 +5,7 @@ from datetime import datetime
 from unittest import mock
 
 import requests
+from lxml import etree
 
 from odoo import fields
 from odoo.exceptions import UserError
@@ -85,6 +86,8 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         cls.provider = cls.journal.online_bank_statement_provider_id
         cls.provider.write(
             {
+                # Explicit timezone: the default depends on the database/user.
+                "tz": "UTC",
                 "statement_creation_mode": "monthly",
                 "gocardless_account_id": "SANDBOXFINANCE_SFIN0000",
                 "gocardless_requisition_expiration": fields.Datetime.add(
@@ -408,3 +411,23 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         )
         self.assertNotIn("SECRET-ID-123", bodies)
         self.assertNotIn("SECRET-KEY", bodies)
+
+    def test_dates_are_shown_in_provider_timezone(self):
+        self.provider.tz = "Europe/Madrid"
+        with self._patch_provider_http(transactions=SAMPLE_TRANSACTIONS):
+            self.provider._gocardless_request_transactions(
+                datetime(2026, 11, 19, 23, 0), datetime(2026, 12, 5, 8, 55)
+            )
+        self.assertIn(
+            "Consultando a GoCardless los movimientos del periodo del "
+            "20/11/2026 00:00 al 05/12/2026 09:55",
+            self._bodies(),
+        )
+
+    def test_form_shows_last_successful_run_read_only(self):
+        arch = self.env["online.bank.statement.provider"].get_view(view_type="form")[
+            "arch"
+        ]
+        field = etree.fromstring(arch).xpath("//field[@name='last_successful_run']")
+        self.assertEqual(len(field), 1)
+        self.assertEqual(field[0].get("readonly"), "1")
