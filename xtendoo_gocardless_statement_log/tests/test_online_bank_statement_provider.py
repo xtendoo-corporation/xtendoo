@@ -4,12 +4,15 @@
 from datetime import datetime
 from unittest import mock
 
+import requests
+
 from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
 PROVIDER_CLASS = (
-    "odoo.addons.account_statement_import_online_gocardless"
+    "odoo.addons.xtendoo_gocardless_statement_log"
     ".models.online_bank_statement_provider.OnlineBankStatementProvider"
 )
 
@@ -42,9 +45,14 @@ SAMPLE_TRANSACTIONS = {
     ],
 }
 
+RATE_LIMIT_TEXT = (
+    '{"summary": "Rate limit exceeded", "detail": "The rate limit for this '
+    'resource is 4/day. Please try again in 81584 seconds"}'
+)
 
-def _http_response(status_code=200):
-    return mock.Mock(status_code=status_code)
+
+def _http_response(status_code=200, text="{}"):
+    return mock.Mock(status_code=status_code, text=text)
 
 
 @tagged("post_install", "-at_install")
@@ -85,8 +93,50 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
             }
         )
 
-    def _patch_http(self, transactions=None, token=None):
-        """Mock the HTTP layer; transactions is the 'transactions' payload."""
+    def setUp(self):
+        super().setUp()
+        self._set_valid_token()
+
+    def _set_valid_token(self):
+        self.provider.write(
+            {
+                "gocardless_token": "valid-token",
+                "gocardless_token_expiration": fields.Datetime.add(self.now, days=1),
+            }
+        )
+
+    def _clear_token(self):
+        self.provider.write(
+            {"gocardless_token": False, "gocardless_token_expiration": False}
+        )
+
+    def _bodies(self):
+        messages = (
+            self.env["mail.message"]
+            .sudo()
+            .search(
+                [
+                    ("model", "=", self.provider._name),
+                    ("res_id", "=", self.provider.id),
+                ]
+            )
+        )
+        return " ".join(messages.mapped("body"))
+
+    def _raised_by(self, exception_class, method, *args):
+        """Return the exception raised by method.
+
+        Odoo's assertRaises rolls back the work done inside the block, which would
+        also roll back the chatter notes this module posts before raising.
+        """
+        try:
+            method(*args)
+        except exception_class as error:
+            return error
+        self.fail(f"{exception_class.__name__} was not raised")
+
+    def _patch_provider_http(self, transactions=None, token=None):
+        """Mock the provider-level HTTP method with fake GoCardless answers."""
 
         def fake_request(endpoint, request_type="get", **kwargs):
             if endpoint.startswith("token/"):
@@ -96,15 +146,19 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
             return _http_response(), {"transactions": transactions}
 
         return mock.patch(
-            PROVIDER_CLASS + "._gocardless_request",
-            side_effect=fake_request,
+            PROVIDER_CLASS + "._gocardless_request", side_effect=fake_request
         )
 
-    def _bodies(self):
-        return " ".join(self.provider.message_ids.mapped("body"))
+    def _patch_http(self, status_code, text, method="get", side_effect=None):
+        """Mock the real HTTP call made by the module."""
+        return mock.patch(
+            f"requests.{method}",
+            return_value=_http_response(status_code, text),
+            side_effect=side_effect,
+        )
 
     def test_transactions_request_logs_period_and_counts(self):
-        with self._patch_http(transactions=SAMPLE_TRANSACTIONS):
+        with self._patch_provider_http(transactions=SAMPLE_TRANSACTIONS):
             self.provider._gocardless_request_transactions(
                 datetime(2020, 10, 30), datetime(2020, 11, 11)
             )
@@ -120,7 +174,7 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         )
 
     def test_empty_transactions_response_is_logged(self):
-        with self._patch_http(transactions=None):
+        with self._patch_provider_http(transactions=None):
             data = self.provider._gocardless_request_transactions(
                 datetime(2020, 10, 30), datetime(2020, 11, 11)
             )
@@ -128,22 +182,24 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         self.assertIn("respuesta vacía", self._bodies())
 
     def test_token_renewal_is_logged_once(self):
+        self._clear_token()
         token = {"access": "new-token", "access_expires": 3600}
-        with self._patch_http(token=token):
+        with self._patch_provider_http(token=token):
             self.assertEqual(self.provider._gocardless_get_token(), "new-token")
             # Token still valid: no new request and no new note.
             self.assertEqual(self.provider._gocardless_get_token(), "new-token")
         self.assertEqual(self._bodies().count("token de acceso renovado"), 1)
 
     def test_failed_token_request_is_not_logged_as_renewed(self):
-        with self._patch_http(token={}):
+        self._clear_token()
+        with self._patch_provider_http(token={}):
             token = self.provider._gocardless_get_token()
         self.assertFalse(token)
         self.assertNotIn("token de acceso renovado", self._bodies())
 
     def test_missing_account_is_logged(self):
         self.provider.gocardless_account_id = False
-        with self._patch_http(transactions=SAMPLE_TRANSACTIONS):
+        with self._patch_provider_http(transactions=SAMPLE_TRANSACTIONS):
             result = self.provider._gocardless_obtain_statement_data(
                 datetime(2020, 10, 30), datetime(2020, 11, 11)
             )
@@ -151,7 +207,7 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         self.assertIn("no se consulta el banco", self._bodies())
 
     def test_pull_logs_each_period_and_statement(self):
-        with self._patch_http(transactions=SAMPLE_TRANSACTIONS):
+        with self._patch_provider_http(transactions=SAMPLE_TRANSACTIONS):
             self.provider._pull(datetime(2020, 10, 30), datetime(2020, 11, 11))
         bodies = self._bodies()
         self.assertIn("del 01/10/2020 00:00 al 01/11/2020 00:00", bodies)
@@ -182,3 +238,95 @@ class TestOnlineBankStatementProviderGocardlessLog(TransactionCase):
         bodies = self._bodies()
         self.assertNotIn("Próxima consulta automática", bodies)
         self.assertNotIn("movimientos recibidos del banco", bodies)
+
+    def test_success_response_is_logged(self):
+        with self._patch_http(200, '{"accounts": []}'):
+            response, content = self.provider._gocardless_request("accounts/ACC1")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(content, {"accounts": []})
+        self.assertIn(
+            "GoCardless respondió HTTP 200 a la consulta de datos de la cuenta",
+            self._bodies(),
+        )
+
+    def test_rate_limit_response_is_logged_and_raised(self):
+        with self._patch_http(429, RATE_LIMIT_TEXT):
+            error = self._raised_by(
+                UserError,
+                self.provider._gocardless_request,
+                "accounts/ACC1/transactions",
+            )
+        self.assertIn("4/day", str(error))
+        bodies = self._bodies()
+        self.assertIn("límite de peticiones (HTTP 429)", bodies)
+        self.assertIn("Detalle: The rate limit for this resource", bodies)
+        self.assertIn("Próximo intento posible", bodies)
+
+    def test_rate_limit_without_retry_time_is_logged(self):
+        with self._patch_http(429, '{"detail": "Too many requests"}'):
+            self._raised_by(
+                UserError,
+                self.provider._gocardless_request,
+                "institutions",
+            )
+        bodies = self._bodies()
+        self.assertIn("límite de peticiones (HTTP 429). Detalle: Too many", bodies)
+        self.assertNotIn("Próximo intento posible", bodies)
+
+    def test_error_response_with_plain_body_is_logged(self):
+        with self._patch_http(400, "not json"):
+            response, content = self.provider._gocardless_request("institutions")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(content, {})
+        self.assertIn(
+            "GoCardless respondió HTTP 400 a la consulta de listado de bancos. "
+            "Detalle: not json.",
+            self._bodies(),
+        )
+
+    def test_long_error_body_is_truncated_in_chatter(self):
+        with self._patch_http(500, "x" * 1000):
+            self.provider._gocardless_request("institutions")
+        bodies = self._bodies()
+        self.assertIn("HTTP 500", bodies)
+        self.assertNotIn("x" * 301, bodies)
+
+    def test_connection_error_is_logged_and_raised(self):
+        error = requests.ConnectionError("network down")
+        with self._patch_http(0, "", side_effect=error):
+            raised = self._raised_by(
+                requests.ConnectionError,
+                self.provider._gocardless_request,
+                "institutions",
+            )
+        self.assertIs(raised, error)
+        self.assertIn(
+            "No se pudo conectar con GoCardless para la consulta de listado "
+            "de bancos: ConnectionError.",
+            self._bodies(),
+        )
+
+    def test_rate_limit_during_manual_pull_is_logged(self):
+        with self._patch_http(429, '{"detail": "The rate limit is 4/day."}'):
+            self._raised_by(
+                UserError,
+                self.provider._pull,
+                datetime(2020, 10, 30),
+                datetime(2020, 11, 11),
+            )
+        self.assertIn("límite de peticiones (HTTP 429)", self._bodies())
+
+    def test_token_request_is_logged_without_credentials(self):
+        self._clear_token()
+        self.provider.write({"username": "SECRET-ID-123", "password": "SECRET-KEY"})
+        token_body = '{"access": "new-token", "access_expires": 3600}'
+        with self._patch_http(200, token_body, method="post"):
+            token = self.provider._gocardless_get_token()
+        self.assertEqual(token, "new-token")
+        bodies = self._bodies()
+        self.assertIn(
+            "GoCardless respondió HTTP 200 a la consulta de token de acceso",
+            bodies,
+        )
+        self.assertNotIn("SECRET-ID-123", bodies)
+        self.assertNotIn("SECRET-KEY", bodies)
