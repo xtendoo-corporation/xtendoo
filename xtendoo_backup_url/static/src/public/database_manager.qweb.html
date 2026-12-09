@@ -31,8 +31,8 @@
         <div class="row">
             <div class="col-lg-6 offset-lg-3 o_database_list">
                 <img src="/web/static/img/logo2.png" class="img-fluid d-block mx-auto"/>
-                <t t-if="not list_db">
-                    <div class="alert alert-danger text-center">The database manager has been disabled by the administrator</div>
+                <t t-if="not databases">
+                    <div class="alert alert-danger text-center">No database available</div>
                 </t>
                 <t t-elif="insecure and databases">
                     <div class="alert alert-warning">
@@ -43,13 +43,13 @@
                 <t t-if="error">
                     <div class="alert alert-danger" t-out="error"></div>
                 </t>
-                <t t-if="list_db and databases">
+                <t t-if="databases">
                     <div class="list-group">
 
                         <t t-foreach="databases" t-as="db">
                             <div class="list-group-item d-flex align-items-center">
                                 <a t-attf-href="/odoo?db={{ db }}" class="d-block flex-grow-1">
-                                    <t t-if="db in incompatible_databases">
+                                    <t t-if="incompatible_databases and db in incompatible_databases">
                                         <i class="icon fa fa-warning float-end text-warning" title="This database may not be compatible"></i>
                                     </t>
                                     <t t-out="db" />
@@ -64,18 +64,6 @@
                             </div>
                         </t>
                     </div>
-                    <t t-if="manage">
-                        <div class="d-flex mt-2">
-                            <button type="button" data-bs-toggle="modal" data-bs-target=".o_database_create" class="btn btn-primary flex-grow-1">Create Database</button>
-                            <button type="button" data-bs-toggle="modal" data-bs-target=".o_database_restore" class="btn btn-primary flex-grow-1 ms-2">Restore Database</button>
-                            <button type="button" data-bs-toggle="modal" data-bs-target=".o_database_master" class="btn btn-primary flex-grow-1 ms-2">Set Master Password</button>
-                        </div>
-                    </t>
-                    <t t-else="">
-                        <div class="text-center mt-2">
-                            <a href="/web/database/manager">Manage databases</a>
-                        </div>
-                    </t>
                 </t>
                 <t t-elif="list_db">
                     <form role="form" action="/web/database/create" method="post">
