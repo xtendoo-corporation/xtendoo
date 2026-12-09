@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_email_server_form_xtd_ai" model="ir.ui.view">
+        <field name="name">fetchmail.server.form.xtd.ai</field>
+        <field name="model">fetchmail.server</field>
+        <field name="inherit_id" ref="mail.view_email_server_form" />
+        <field name="arch" type="xml">
+            <field name="object_id" position="after">
+                <field name="xtd_is_move" invisible="1" />
+                <field
+                    name="xtd_move_type"
+                    invisible="not xtd_is_move"
+                    required="xtd_is_move"
+                />
+                <field name="xtd_journal_id" invisible="not xtd_is_move" />
+                <field name="xtd_ai_enabled" />
+                <field
+                    name="xtd_ai_user_id"
+                    invisible="not xtd_ai_enabled"
+                    required="xtd_ai_enabled"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>
