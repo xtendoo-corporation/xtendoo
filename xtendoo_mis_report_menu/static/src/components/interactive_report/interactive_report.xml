@@ -1,0 +1,441 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="xtendoo_mis_report_menu.InteractiveMisReport">
+        <div class="o_action h-100 overflow-auto o_xt_mis_report bg-view">
+            <div class="o_control_panel border-bottom p-2">
+                <div class="d-flex flex-nowrap align-items-center gap-1 overflow-auto">
+                    <button
+            t-if="state.generated"
+            class="btn btn-secondary btn-sm text-nowrap"
+            title="Imprimir PDF"
+            t-on-click="() => this.executeInstanceAction('print_pdf')"
+          >
+                        <i class="fa fa-file-pdf-o" /> PDF
+                    </button>
+                    <button
+            t-if="state.generated"
+            class="btn btn-secondary btn-sm text-nowrap"
+            title="Exportar a Excel"
+            t-on-click="() => this.executeInstanceAction('export_xls')"
+          >
+                        <i class="fa fa-download" /> XLSX
+                    </button>
+                    <button
+            t-if="state.generated &amp;&amp; state.options.can_save"
+            class="btn btn-secondary btn-sm text-nowrap"
+            t-on-click="saveReport"
+          >
+                        <i class="fa fa-floppy-o" /> Guardar
+                    </button>
+                    <label class="mb-0">
+                    <span class="visually-hidden">Informe</span>
+                    <select
+              class="form-select form-select-sm w-auto"
+              name="report_id"
+              aria-label="Informe"
+              title="Informe"
+              t-ref="reportSelect"
+              t-att-disabled="state.loading"
+              t-on-change="updateNumberOption"
+            >
+                        <option value="">Seleccione un informe</option>
+                        <option
+                t-foreach="state.options.reports || []"
+                t-as="report"
+                t-key="report.id"
+                t-att-value="report.id"
+                t-out="report.name"
+              />
+                    </select>
+                    </label>
+                    <label class="mb-0">
+                    <span class="visually-hidden">Periodo</span>
+                    <select
+              class="form-select form-select-sm w-auto"
+              name="period_type"
+              aria-label="Periodo"
+              title="Periodo"
+              t-att-disabled="state.loading"
+              t-on-change="updateOption"
+            >
+                        <option
+                value="month"
+                t-att-selected="state.options.period_type === 'month'"
+              >Mes</option>
+                        <option
+                value="quarter"
+                t-att-selected="state.options.period_type === 'quarter'"
+              >Trimestre</option>
+                        <option
+                value="year"
+                t-att-selected="state.options.period_type === 'year'"
+              >Ejercicio</option>
+                        <option
+                value="custom"
+                t-att-selected="state.options.period_type === 'custom'"
+              >Personalizado</option>
+                        <option
+                value="closing"
+                t-att-selected="state.options.period_type === 'closing'"
+              >Fecha de cierre</option>
+                    </select>
+                    </label>
+                    <label class="mb-0">
+                    <span class="visually-hidden">Desde</span>
+                    <input
+              class="form-control form-control-sm w-auto"
+              type="date"
+              name="date_from"
+              aria-label="Desde"
+              title="Desde"
+              t-att-value="state.options.date_from"
+              t-att-disabled="state.loading"
+              t-on-change="updateOption"
+            />
+                    </label>
+                    <label class="mb-0">
+                    <span class="visually-hidden">Hasta</span>
+                    <input
+              class="form-control form-control-sm w-auto"
+              type="date"
+              name="date_to"
+              aria-label="Hasta"
+              title="Hasta"
+              t-att-value="state.options.date_to"
+              t-att-disabled="state.loading"
+              t-on-change="updateOption"
+            />
+                    </label>
+                    <label class="mb-0">
+                    <span class="visually-hidden">Comparar con</span>
+                    <select
+              class="form-select form-select-sm w-auto"
+              name="comparison"
+              aria-label="Comparar con"
+              title="Comparar con"
+              t-att-disabled="state.loading"
+              t-on-change="updateOption"
+            >
+                        <option
+                value="none"
+                t-att-selected="state.options.comparison === 'none'"
+              >Sin comparación</option>
+                        <option
+                value="previous_period"
+                t-att-selected="state.options.comparison === 'previous_period'"
+              >Periodo anterior</option>
+                        <option
+                value="previous_year"
+                t-att-selected="state.options.comparison === 'previous_year'"
+              >Año anterior</option>
+                    </select>
+                    </label>
+                    <button
+            class="btn btn-secondary btn-sm text-nowrap"
+            title="Opciones del informe"
+            t-att-disabled="state.loading"
+            t-on-click="openOptions"
+          >
+                        <i class="fa fa-cog" /> Opciones
+                    </button>
+                </div>
+            </div>
+
+            <div
+        t-if="state.loading"
+        class="d-flex justify-content-center align-items-center gap-2 p-5 text-muted"
+      >
+                <i class="fa fa-circle-o-notch fa-spin fa-lg" />
+                <span>Calculando informe</span>
+            </div>
+            <div
+        t-elif="!state.generated"
+        class="d-flex flex-column justify-content-center align-items-center gap-2 p-5 text-muted"
+      >
+                <i class="fa fa-bar-chart fa-2x" />
+                <span>Configure los parámetros y seleccione un informe.</span>
+            </div>
+            <div t-else="" class="o_list_renderer table-responsive">
+                    <table
+          class="o_list_table table table-sm table-hover table-striped mb-0"
+        >
+                        <thead>
+                            <tr
+              t-foreach="state.report.header"
+              t-as="header"
+              t-key="header_index"
+            >
+                                <th />
+                                <th
+                t-foreach="header.cols"
+                t-as="column"
+                t-key="column_index"
+                t-att-colspan="column.colspan"
+                class="text-end align-bottom"
+              >
+                                    <span t-out="column.label" />
+                                    <small
+                  t-if="column.description"
+                  class="d-block fw-normal"
+                  t-out="column.description"
+                />
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t
+              t-foreach="state.report.body"
+              t-as="row"
+              t-key="row_index"
+            >
+                                <tr>
+                                    <td t-att-style="row.style">
+                                        <button
+                    t-if="row.expandable"
+                    class="btn btn-link btn-sm p-0 me-1"
+                    t-on-click="() => this.toggleDetails(row)"
+                    t-att-title="state.expanded[row.id] ? 'Contraer cuentas' : 'Desplegar cuentas'"
+                  >
+                                            <i
+                      t-att-class="state.expanded[row.id] ? 'fa fa-caret-down' : 'fa fa-caret-right'"
+                    />
+                                        </button>
+                                        <span t-out="row.label" />
+                                        <small
+                    t-if="row.description"
+                    class="d-block"
+                    t-out="row.description"
+                  />
+                                    </td>
+                                    <td
+                  t-foreach="row.cells"
+                  t-as="cell"
+                  t-key="cell_index"
+                  class="text-end text-nowrap"
+                  t-att-style="cell.style"
+                  t-att-title="cell.val_c"
+                >
+                                        <button
+                    t-if="cell.drilldown_arg"
+                    class="btn btn-link btn-sm p-0"
+                    t-on-click="() => this.drilldown(cell)"
+                    t-out="cell.val_r"
+                  />
+                                        <span t-else="" t-out="cell.val_r" />
+                                    </td>
+                                </tr>
+                                <t t-if="state.expanded[row.id]">
+                                    <tr
+                  t-if="!state.details[row.id].length"
+                  class="table-light"
+                >
+                                        <td
+                    class="text-muted fst-italic ps-4 py-2"
+                    t-att-colspan="row.cells.length + 1"
+                  >Sin cuentas con movimientos en este periodo</td>
+                                    </tr>
+                                    <tr
+                  t-foreach="state.details[row.id]"
+                  t-as="detail"
+                  t-key="detail_index"
+                  class="table-light"
+                >
+                                        <td class="ps-4" t-att-style="detail.style">
+                                            <span t-out="detail.label" />
+                                        </td>
+                                        <td
+                    t-foreach="detail.cells"
+                    t-as="cell"
+                    t-key="cell_index"
+                    class="text-end text-nowrap"
+                    t-att-style="cell.style"
+                    t-att-title="cell.val_c"
+                  >
+                                            <button
+                      t-if="cell.drilldown_arg"
+                      class="btn btn-link btn-sm p-0"
+                      t-on-click="() => this.drilldown(cell)"
+                      t-out="cell.val_r"
+                    />
+                                            <span t-else="" t-out="cell.val_r" />
+                                        </td>
+                                    </tr>
+                                </t>
+                            </t>
+                        </tbody>
+                    </table>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="xtendoo_mis_report_menu.InteractiveMisReportOptions">
+        <Dialog title="'Opciones del informe'" size="'md'">
+            <ul class="nav nav-tabs mb-3">
+                <li class="nav-item">
+                    <button
+            class="nav-link"
+            t-att-class="{active: state.activeTab === 'filters'}"
+            t-on-click="() => this.setTab('filters')"
+          >Filtros</button>
+                </li>
+                <li class="nav-item">
+                    <button
+            class="nav-link"
+            t-att-class="{active: state.activeTab === 'layout'}"
+            t-on-click="() => this.setTab('layout')"
+          >Presentación</button>
+                </li>
+            </ul>
+            <div t-if="state.activeTab === 'filters'" class="d-flex flex-column gap-3">
+                <div>
+                    <div class="fw-bold mb-2">Asientos</div>
+                    <div class="form-check">
+                        <input
+              class="form-check-input"
+              id="mis_target_posted"
+              type="radio"
+              name="target_move"
+              value="posted"
+              t-att-checked="state.target_move === 'posted'"
+              t-on-change="updateOption"
+            />
+                        <label
+              class="form-check-label"
+              for="mis_target_posted"
+            >Solo asientos publicados</label>
+                    </div>
+                    <div class="form-check">
+                        <input
+              class="form-check-input"
+              id="mis_target_all"
+              type="radio"
+              name="target_move"
+              value="all"
+              t-att-checked="state.target_move === 'all'"
+              t-on-change="updateOption"
+            />
+                        <label
+              class="form-check-label"
+              for="mis_target_all"
+            >Todos los asientos</label>
+                    </div>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="fw-bold">Diarios</div>
+                        <button
+              t-if="state.journal_ids.length"
+              class="btn btn-link btn-sm p-0"
+              t-on-click="clearJournals"
+            >Seleccionar todos</button>
+                    </div>
+                    <div class="border rounded p-2">
+                        <div
+              t-if="!(props.options.journals || []).length"
+              class="text-muted"
+            >No hay diarios disponibles.</div>
+                        <label
+              t-foreach="props.options.journals || []"
+              t-as="journal"
+              t-key="journal.id"
+              class="form-check mb-1"
+            >
+                            <input
+                class="form-check-input"
+                type="checkbox"
+                t-att-checked="state.journal_ids.includes(journal.id)"
+                t-on-change="() => this.toggleJournal(journal.id)"
+              />
+                            <span class="form-check-label" t-out="journal.name" />
+                        </label>
+                    </div>
+                    <div
+            class="text-muted small mt-1"
+          >Sin selección se incluyen todos los diarios.</div>
+                </div>
+                <div class="form-check">
+                    <input
+            class="form-check-input"
+            id="mis_hide_zero"
+            type="checkbox"
+            name="hide_zero"
+            t-att-checked="state.hide_zero"
+            t-on-change="updateOption"
+          />
+                    <label
+            class="form-check-label"
+            for="mis_hide_zero"
+          >Ocultar líneas con importe cero</label>
+                </div>
+            </div>
+            <div t-if="state.activeTab === 'layout'" class="d-flex flex-column gap-3">
+                <div class="form-check">
+                    <input
+            class="form-check-input"
+            id="mis_landscape_pdf"
+            type="checkbox"
+            name="landscape_pdf"
+            t-att-checked="state.landscape_pdf"
+            t-on-change="updateOption"
+          />
+                    <label
+            class="form-check-label"
+            for="mis_landscape_pdf"
+          >PDF apaisado</label>
+                </div>
+                <div class="form-check">
+                    <input
+            class="form-check-input"
+            id="mis_column_descriptions"
+            type="checkbox"
+            name="display_columns_description"
+            t-att-checked="state.display_columns_description"
+            t-on-change="updateOption"
+          />
+                    <label
+            class="form-check-label"
+            for="mis_column_descriptions"
+          >Mostrar descripción de columnas</label>
+                </div>
+                <div class="form-check">
+                    <input
+            class="form-check-input"
+            id="mis_wide_display"
+            type="checkbox"
+            name="wide_display_by_default"
+            t-att-checked="state.wide_display_by_default"
+            t-on-change="updateOption"
+          />
+                    <label
+            class="form-check-label"
+            for="mis_wide_display"
+          >Abrir el informe guardado en modo ancho</label>
+                </div>
+                <div class="form-check">
+                    <input
+            class="form-check-input"
+            id="mis_account_details"
+            type="checkbox"
+            name="allow_account_details"
+            t-att-checked="state.allow_account_details"
+            t-on-change="updateOption"
+          />
+                    <label
+            class="form-check-label"
+            for="mis_account_details"
+          >Permitir desplegar el detalle de cuentas</label>
+                    <div
+            class="text-muted small"
+          >El detalle se carga bajo demanda para mantener el informe ágil.</div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="apply">Aplicar</button>
+                <button
+          class="btn btn-secondary"
+          t-on-click="() => props.close()"
+        >Cancelar</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
