@@ -17,7 +17,7 @@
         <!-- La capa de "hover" (nombre, tamaño, descargar) de 19 cubre todo el adjunto y tapa los controles del
              reproductor: en los audios no se muestra (el botón de descarga está junto al reproductor). -->
         <xpath expr="//div[hasclass('o-mail-Attachment-hover')]" position="attributes">
-            <attribute name="t-if">!isMobileOS and !isAudioAttachment(attachment)</attribute>
+            <attribute name="t-if">!isMobileOS and !attachment.voice and !isAudioAttachment(attachment)</attribute>
         </xpath>
     </t>
 </templates>
