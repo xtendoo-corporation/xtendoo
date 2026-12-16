@@ -30,12 +30,10 @@ Dependencias Community transitivas principales:
 - Selección de asientos publicados o todos los asientos desde Opciones.
 - Selección opcional de diarios.
 - Ocultación de filas sin importe.
-- Opciones de PDF apaisado, descripción de columnas y modo ancho.
+- Opciones de PDF apaisado y descripción de columnas.
 - Detalle de cuentas cargado bajo demanda.
 - Drilldown a apuntes contables.
 - Exportación PDF y XLSX mediante MIS Builder.
-- Guardado como una instancia MIS estándar para responsables contables.
-- Recuperación de instancias persistentes desde el menú Informes guardados.
 
 La interfaz usa exclusivamente componentes y clases estándar de Odoo y
 Bootstrap. El módulo no incluye CSS propio.
@@ -54,13 +52,8 @@ La pantalla muestra primero los parámetros disponibles. Después de configurar
 el período y las opciones, seleccione un informe para iniciar automáticamente
 el cálculo y seguir su estado en pantalla.
 
-Los informes guardados se recuperan desde:
-
-**Contabilidad > Informes > Informes guardados**
-
-Los usuarios con acceso completo a contabilidad pueden consultar los informes.
-Solo los responsables contables pueden guardar una exploración como instancia
-MIS persistente.
+Los usuarios con acceso a contabilidad pueden consultar los informes. Las
+exploraciones no se guardan: cada consulta usa una instancia MIS temporal.
 
 ## Licencia
 

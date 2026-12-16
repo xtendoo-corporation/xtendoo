@@ -21,7 +21,8 @@ No se reutiliza código ni se declara dependencia sobre Enterprise
 5. El resumen se calcula con `no_auto_expand_accounts=True` mientras la
 	interfaz muestra el estado de elaboración.
 6. Las cuentas de un KPI se calculan únicamente al desplegar esa fila.
-7. Guardar convierte la instancia temporal en una instancia MIS normal.
+7. Las exploraciones no se guardan: la instancia temporal se reutiliza mientras
+	se consulta el mismo informe.
 
 Las respuestas obsoletas se descartan en el cliente mediante una secuencia de
 peticiones. Las instancias temporales no pueden reutilizarse entre usuarios.

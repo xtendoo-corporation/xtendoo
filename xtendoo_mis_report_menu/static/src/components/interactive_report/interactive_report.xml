@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
     <t t-name="xtendoo_mis_report_menu.InteractiveMisReport">
-        <div class="o_action h-100 overflow-auto o_xt_mis_report bg-view">
+        <div class="o_action h-100 d-flex flex-column overflow-hidden o_xt_mis_report bg-view">
             <div class="o_control_panel border-bottom p-2">
                 <div class="d-flex flex-nowrap align-items-center gap-1 overflow-auto">
                     <button
@@ -19,13 +19,6 @@
             t-on-click="() => this.executeInstanceAction('export_xls')"
           >
                         <i class="fa fa-download" /> XLSX
-                    </button>
-                    <button
-            t-if="state.generated &amp;&amp; state.options.can_save"
-            class="btn btn-secondary btn-sm text-nowrap"
-            t-on-click="saveReport"
-          >
-                        <i class="fa fa-floppy-o" /> Guardar
                     </button>
                     <label class="mb-0">
                     <span class="visually-hidden">Informe</span>
@@ -130,6 +123,20 @@
               >Año anterior</option>
                     </select>
                     </label>
+                    <label
+            class="form-check form-switch mb-0 ms-2 text-nowrap"
+            title="Ocultar las líneas sin importe"
+          >
+                        <input
+              class="form-check-input"
+              type="checkbox"
+              name="hide_zero"
+              t-att-checked="state.options.hide_zero"
+              t-att-disabled="state.loading"
+              t-on-change="toggleHideZero"
+            />
+                        <span class="form-check-label">Ocultar ceros</span>
+                    </label>
                     <button
             class="btn btn-secondary btn-sm text-nowrap"
             title="Opciones del informe"
@@ -141,6 +148,7 @@
                 </div>
             </div>
 
+            <div class="o_xt_mis_report_body flex-grow-1 overflow-auto">
             <div
         t-if="state.loading"
         class="d-flex justify-content-center align-items-center gap-2 p-5 text-muted"
@@ -160,11 +168,12 @@
           class="o_list_table table table-sm table-hover table-striped mb-0"
         >
                         <thead>
-                            <tr
+                            <t
               t-foreach="state.report.header"
               t-as="header"
               t-key="header_index"
             >
+                            <tr t-if="headerHasContent(header)">
                                 <th />
                                 <th
                 t-foreach="header.cols"
@@ -181,6 +190,7 @@
                 />
                                 </th>
                             </tr>
+                            </t>
                         </thead>
                         <tbody>
                             <t
@@ -212,6 +222,7 @@
                   t-as="cell"
                   t-key="cell_index"
                   class="text-end text-nowrap"
+                  t-att-class="{o_xt_negative: cell.val &lt; 0}"
                   t-att-style="cell.style"
                   t-att-title="cell.val_c"
                 >
@@ -248,6 +259,7 @@
                     t-as="cell"
                     t-key="cell_index"
                     class="text-end text-nowrap"
+                    t-att-class="{o_xt_negative: cell.val &lt; 0}"
                     t-att-style="cell.style"
                     t-att-title="cell.val_c"
                   >
@@ -264,6 +276,7 @@
                             </t>
                         </tbody>
                     </table>
+            </div>
             </div>
         </div>
     </t>
@@ -396,20 +409,6 @@
             class="form-check-label"
             for="mis_column_descriptions"
           >Mostrar descripción de columnas</label>
-                </div>
-                <div class="form-check">
-                    <input
-            class="form-check-input"
-            id="mis_wide_display"
-            type="checkbox"
-            name="wide_display_by_default"
-            t-att-checked="state.wide_display_by_default"
-            t-on-change="updateOption"
-          />
-                    <label
-            class="form-check-label"
-            for="mis_wide_display"
-          >Abrir el informe guardado en modo ancho</label>
                 </div>
                 <div class="form-check">
                     <input

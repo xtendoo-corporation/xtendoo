@@ -29,7 +29,6 @@ export class InteractiveMisReportOptions extends Component {
       hide_zero: this.props.options.hide_zero,
       landscape_pdf: this.props.options.landscape_pdf,
       display_columns_description: this.props.options.display_columns_description,
-      wide_display_by_default: this.props.options.wide_display_by_default,
       allow_account_details: this.props.options.allow_account_details,
     });
   }
@@ -156,6 +155,19 @@ export class InteractiveMisReport extends Component {
     this.state.details = {};
   }
 
+  headerHasContent(header) {
+    // MIS Builder envía filas de cabecera vacías: no se pintan.
+    return (header.cols || []).some((col) => col.label || col.description);
+  }
+
+  toggleHideZero(event) {
+    const hide_zero = event.target.checked;
+    this.state.options = {...this.state.options, hide_zero};
+    if (this.state.generated) {
+      this.loadReport();
+    }
+  }
+
   openOptions() {
     this.dialog.add(InteractiveMisReportOptions, {
       options: this.state.options,
@@ -192,17 +204,6 @@ export class InteractiveMisReport extends Component {
   async executeInstanceAction(method) {
     const action = await this.orm.call("mis.report.instance", method, [
       this.state.options.instance_id,
-    ]);
-    this.action.doAction(action);
-  }
-
-  async saveReport() {
-    const report = this.state.options.reports.find(
-      (item) => item.id === this.state.options.report_id
-    );
-    const action = await this.orm.call("mis.report.interactive", "save_report", [
-      this.state.options.instance_id,
-      `${report.name} ${this.state.options.date_to}`,
     ]);
     this.action.doAction(action);
   }

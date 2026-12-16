@@ -1,0 +1,101 @@
+// Aspecto "informe contable" tipo Enterprise para el informe financiero
+// interactivo. Los estilos de fila/celda de MIS Builder llegan como
+// estilos en línea, por eso se sobrescriben con !important y solo dentro
+// de .o_xt_mis_report. Odoo Community no define variables CSS de Bootstrap
+// 5.3 (usarlas deja el estilo inválido): se usan variables SCSS de Odoo, que
+// se recompilan con las variables del modo oscuro.
+
+.o_xt_mis_report {
+    background-color: $o-gray-100;
+
+    // Hoja centrada con ancho máximo: acerca las cifras a sus etiquetas.
+    .o_list_renderer {
+        // Odoo le da ancho "auto" y scroll propio: se fuerza ancho completo
+        // hasta el máximo y que el scroll sea el del contenedor del informe.
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        flex: 0 0 auto;
+        max-width: 1400px;
+        margin: 1rem auto 2rem;
+        background-color: $o-white;
+        border: 1px solid $o-gray-300;
+        border-radius: 0.375rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .o_list_table {
+        --bs-table-striped-bg: transparent;
+        --bs-table-hover-bg: #{$o-gray-100};
+        margin-bottom: 0;
+        font-size: 1rem;
+
+        // Cabecera fija: el scroll lo hace .o_xt_mis_report_body.
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: $o-white;
+            box-shadow: 0 1px 0 $o-gray-300;
+
+            > tr {
+                background-color: $o-white;
+            }
+        }
+
+        thead th {
+            padding: 0.6rem 0.9rem;
+            font-weight: 600;
+            border-bottom: 2px solid $o-gray-300;
+            // Blanco opaco (y con !important) para que las filas no se vean
+            // por debajo al hacer scroll; el gris queda para las secciones.
+            background-color: $o-white !important;
+        }
+
+        // Filas compactas (~30 px en lugar de ~39 px).
+        > tbody > tr > td {
+            padding: 0.3rem 1rem;
+            line-height: 1.35;
+            vertical-align: middle;
+            border-color: $o-gray-200;
+
+            // Bandas de sección de MIS Builder (fondo gris en línea):
+            // fondo suave con línea superior en vez de bloque opaco.
+            &[style*="background-color"] {
+                background-color: $o-gray-200 !important;
+                border-top: 1px solid $o-gray-300;
+                font-weight: 700;
+            }
+
+            // Mismo tamaño, color y peso para todas las cifras.
+            &.text-end {
+                font-size: inherit !important;
+                color: $o-main-text-color !important;
+                font-variant-numeric: tabular-nums;
+            }
+
+            .btn-link {
+                color: inherit;
+                font-size: inherit;
+                font-weight: inherit;
+                text-decoration: none;
+                vertical-align: baseline;
+
+                &:hover,
+                &:focus-visible {
+                    color: $o-action;
+                    text-decoration: underline;
+                }
+            }
+        }
+    }
+
+    // Importes negativos en rojo (más específico que la regla de cifras).
+    .o_list_table > tbody > tr > td.text-end.o_xt_negative {
+        color: $danger !important;
+    }
+
+    .o_xt_mis_report_body {
+        min-height: 0;
+    }
+}

@@ -8,7 +8,7 @@
     "summary": "Interactive financial reports powered by MIS Builder",
     "description": (
         "A responsive financial reporting interface powered by MIS Builder. "
-        "Reports support comparisons, drilldown, PDF, XLSX, and persistence."
+        "Reports support comparisons, drilldown, PDF, and XLSX."
     ),
     "author": "Xtendoo Corporation",
     "website": "https://xtendoo.es",

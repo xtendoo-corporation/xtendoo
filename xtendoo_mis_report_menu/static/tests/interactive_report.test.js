@@ -24,7 +24,6 @@ defineActions([
 
 test("loads and renders an interactive MIS report", async () => {
   const options = {
-    can_save: true,
     company_ids: [1],
     comparison: "none",
     date_from: "2026-01-01",

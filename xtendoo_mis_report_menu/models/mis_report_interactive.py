@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
@@ -66,7 +67,6 @@ class MisReportInteractive(models.AbstractModel):
             ),
             "allow_account_details": bool(options.get("allow_account_details", True)),
             "instance_id": options.get("instance_id"),
-            "can_save": self.env.user.has_group("account.group_account_manager"),
         }
 
     @api.model
@@ -83,11 +83,7 @@ class MisReportInteractive(models.AbstractModel):
             options["allow_account_details"],
         )
         if options["hide_zero"]:
-            report_data["body"] = [
-                row
-                for row in report_data["body"]
-                if any(cell.get("val") not in (None, 0) for cell in row["cells"])
-            ]
+            report_data["body"] = self._hide_zero_rows(report_data["body"])
         options["instance_id"] = instance.id
         return {"options": options, "report": report_data}
 
@@ -109,29 +105,6 @@ class MisReportInteractive(models.AbstractModel):
             for row in report_data["body"]
             if self._row_coordinates(row)[:2] == (kpi.id, True)
         ]
-
-    @api.model
-    def save_report(self, instance_id, name):
-        if not self.env.user.has_group("account.group_account_manager"):
-            raise AccessError(_("Only accounting managers can save reports."))
-        instance = self._get_owned_temporary_instance(instance_id)
-        instance.write(
-            {
-                "name": name or instance.name,
-                "temporary": False,
-                "interactive_owner_id": False,
-                "no_auto_expand_accounts": (
-                    not instance.interactive_allow_account_details
-                ),
-            }
-        )
-        return {
-            "type": "ir.actions.act_window",
-            "res_model": "mis.report.instance",
-            "res_id": instance.id,
-            "views": [[False, "form"]],
-            "target": "current",
-        }
 
     def _get_company_ids(self):
         return sorted(self.env.companies.ids)
@@ -165,6 +138,39 @@ class MisReportInteractive(models.AbstractModel):
                     ),
                 }
             )
+
+    @api.model
+    def _row_level(self, row):
+        """Indentation level of a row (MIS Builder uses ``text-indent: Nem``)."""
+        match = re.search(r"text-indent:\s*(\d+)em", row.get("style") or "")
+        return int(match.group(1)) if match else 0
+
+    @api.model
+    def _row_has_value(self, row):
+        return any(cell.get("val") not in (None, 0) for cell in row["cells"])
+
+    @api.model
+    def _hide_zero_rows(self, body):
+        """Drop rows without amounts, but keep a heading row when one of the
+        rows nested under it (deeper indentation) still has an amount."""
+        keep = []
+        for index, row in enumerate(body):
+            if self._row_has_value(row):
+                keep.append(row)
+                continue
+            level = self._row_level(row)
+            for child in body[index + 1 :]:
+                if self._row_level(child) <= level and (
+                    not self._row_has_value(child) or not child["cells"]
+                ):
+                    # Same/higher level sibling: this heading's block ended.
+                    break
+                if self._row_level(child) <= level:
+                    break
+                if self._row_has_value(child):
+                    keep.append(row)
+                    break
+        return keep
 
     def _row_coordinates(self, row):
         cell_id = next(

@@ -60,7 +60,6 @@ class TestMisReportInteractive(TransactionCase):
             }
         )
         menu = self.env.ref("xtendoo_mis_report_menu.menu_interactive_mis_report")
-        saved_menu = self.env.ref("xtendoo_mis_report_menu.menu_saved_mis_reports")
 
         visible_menu_ids = (
             self.env["ir.ui.menu"].with_user(accounting_user)._visible_menu_ids()
@@ -72,17 +71,18 @@ class TestMisReportInteractive(TransactionCase):
         )
 
         self.assertEqual(menu.parent_id, self.env.ref("account.menu_finance_reports"))
-        self.assertEqual(saved_menu.parent_id, menu.parent_id)
         self.assertIn(menu.id, visible_menu_ids)
-        self.assertIn(saved_menu.id, visible_menu_ids)
         self.assertIn(menu.id, manager_menu_ids)
-        self.assertIn(saved_menu.id, manager_menu_ids)
 
-    def test_saved_reports_action_only_shows_persistent_instances(self):
-        action = self.env.ref("xtendoo_mis_report_menu.action_saved_mis_reports")
-
-        self.assertEqual(action.res_model, "mis.report.instance")
-        self.assertEqual(action.domain, "[('temporary', '=', False)]")
+    def test_saved_reports_menu_and_action_are_removed(self):
+        self.assertFalse(
+            self.env.ref("xtendoo_mis_report_menu.menu_saved_mis_reports", False)
+        )
+        self.assertFalse(
+            self.env.ref("xtendoo_mis_report_menu.action_saved_mis_reports", False)
+        )
+        self.assertFalse(hasattr(self.service, "save_report"))
+        self.assertNotIn("can_save", self.service.get_options({}))
 
     def test_period_presets_use_date_to_as_reference(self):
         month = self.service.get_options(
@@ -218,18 +218,6 @@ class TestMisReportInteractive(TransactionCase):
         with self.assertRaises(AccessError):
             service.get_options(self._options(journal_ids=other_journal.ids))
 
-    def test_save_report_converts_instance_to_persistent(self):
-        result = self.service.get_report_data(self._options())
-        instance_id = result["options"]["instance_id"]
-
-        action = self.service.save_report(instance_id, "Saved Balance")
-        instance = self.env["mis.report.instance"].browse(instance_id)
-
-        self.assertFalse(instance.temporary)
-        self.assertFalse(instance.interactive_owner_id)
-        self.assertEqual(instance.name, "Saved Balance")
-        self.assertEqual(action["res_id"], instance.id)
-
     def test_comparison_creates_actual_and_variance_periods(self):
         result = self.service.get_report_data(self._options(comparison="previous_year"))
         instance = self.env["mis.report.instance"].browse(
@@ -305,3 +293,31 @@ class TestMisReportInteractive(TransactionCase):
 
         with self.assertRaises(AccessError):
             self.service.get_report_data(self._options(instance_id=instance.id))
+
+    def test_hide_zero_keeps_headings_with_amounts_and_drops_empty_rows(self):
+        def row(label, val, indent=0):
+            return {
+                "label": label,
+                "style": f"text-indent: {indent}em" if indent else "",
+                "cells": [{"val": val}],
+            }
+
+        body = [
+            row("A) Con importe", 10),
+            row("I. Vacía", None, 1),
+            row("II. Cero", 0, 1),
+            row("B) Título", None),
+            row("1. Hija con importe", 5, 1),
+            row("C) Título vacío", None),
+            row("1. Hija vacía", None, 1),
+        ]
+        labels = [r["label"] for r in self.service._hide_zero_rows(body)]
+        self.assertEqual(
+            labels, ["A) Con importe", "B) Título", "1. Hija con importe"]
+        )
+
+    def test_hide_zero_is_optional(self):
+        shown = self.service.get_report_data(self._options(hide_zero=False))
+        hidden = self.service.get_report_data(self._options(hide_zero=True))
+        self.assertLessEqual(len(hidden["report"]["body"]), len(shown["report"]["body"]))
+
