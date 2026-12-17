@@ -14,6 +14,7 @@ PURCHASE_GROUPS = ["purchase.group_purchase_user"]
 
 _PO_STATES = ["draft", "sent", "to approve", "purchase", "cancel"]
 _RFQ_STATES = ("draft", "sent", "to approve")
+_MAX_RULE_LINES = 100
 
 
 def _obj(properties, required=()):
@@ -500,15 +501,27 @@ class XtdAiToolboxPurchase(models.AbstractModel):
     # ==================================================================
     @xtd_ai_tool(
         name="create_purchase_rfq",
-        title="Crear solicitud de presupuesto (RFQ)",
+        title="Crear pedido de compra en borrador",
         description=(
-            "Crea una solicitud de presupuesto de compra (RFQ) en BORRADOR para un "
+            "Crea un PEDIDO DE COMPRA en BORRADOR (en XTD, mientras no se confirma, la "
+            "pantalla lo llama también solicitud de presupuesto; al usuario háblale de "
+            "«pedido de compra en borrador») para un "
             "proveedor, con "
             "una o varias líneas (producto y cantidad; precio unitario opcional: si "
             "se omite, "
-            "XTD usa la tarifa del proveedor). Opcionalmente fecha prevista de "
-            "llegada y "
-            "referencia del proveedor. Antes localiza proveedor y productos con "
+            "XTD usa la tarifa del proveedor). Modo «según reglas de reposición»: "
+            "con `from_orderpoints=true`, `vendor` y `warehouse` (y sin `lines`), las "
+            "líneas y cantidades las calcula XTD con las reglas de reposición "
+            "automáticas vigentes hoy de los productos de ese proveedor en ese "
+            "almacén que están por debajo del mínimo: la misma cantidad que pediría "
+            "el planificador (hasta el máximo, descontando lo ya pedido en borradores "
+            "y respetando múltiplos). No inventes cantidades en ese modo. "
+            "Opcionalmente fecha prevista de "
+            "llegada, "
+            "referencia del proveedor y `warehouse` (nombre, código o id del almacén "
+            "donde se recibirá: el pedido usa su tipo de operación de recepción; si "
+            "se indica y no `company`, se crea en la compañía del almacén). Antes "
+            "localiza proveedor y productos con "
             "search_partners "
             "y search_products y pregunta al usuario lo que falte (proveedor, "
             "cantidades). Con "
@@ -524,6 +537,13 @@ class XtdAiToolboxPurchase(models.AbstractModel):
                     "minLength": 1,
                     "maxLength": 100,
                     "description": "Nombre o id del proveedor.",
+                },
+                "from_orderpoints": {
+                    "type": "boolean",
+                    "description": (
+                        "Calcular líneas y cantidades desde las reglas de reposición "
+                        "(requiere `warehouse`; no se envía `lines`)."
+                    ),
                 },
                 "lines": {
                     "type": "array",
@@ -553,9 +573,18 @@ class XtdAiToolboxPurchase(models.AbstractModel):
                     "maxLength": 100,
                     "description": "Referencia del proveedor.",
                 },
+                "warehouse": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": (
+                        "Almacén de recepción (nombre, código o id): fija «Entregar "
+                        "a» al tipo de operación de recepción de ese almacén."
+                    ),
+                },
                 "company": _COMPANY,
             },
-            required=["vendor", "lines"],
+            required=["vendor"],
         ),
         kind="draft",
         skill="compras",
@@ -564,6 +593,7 @@ class XtdAiToolboxPurchase(models.AbstractModel):
     )
     def tool_create_purchase_rfq(self, args):
         self._ps_require_purchase()
+        args = self._ps_rfq_args(args)
         scoped = self._xtd_ai_scoped(args)
         vals = scoped._ps_rfq_vals(args)
         order = scoped.env["purchase.order"].create(vals)
@@ -583,9 +613,115 @@ class XtdAiToolboxPurchase(models.AbstractModel):
                 order.amount_untaxed, order.currency_id
             ),
         }
+        if args.get("from_orderpoints"):
+            data["from_orderpoints"] = True
+        if "picking_type_id" in order._fields and order.picking_type_id:
+            data["warehouse"] = order.picking_type_id.warehouse_id.name or None
+            data["deliver_to"] = order.picking_type_id.display_name
         if self._xtd_ai_multi():
             data["company"] = order.company_id.name
         return {"data": data, "records": order}
+
+    def _ps_rfq_warehouse(self, value):
+        """The warehouse named by code, name or id among the user's active
+        companies; ``XtdAiToolError`` when unknown or ambiguous."""
+        if "stock.warehouse" not in self.env:
+            raise XtdAiToolError(
+                "validation",
+                self.env._("Esta base no gestiona almacenes: no se puede fijar uno."),
+            )
+        text = str(value).strip()
+        domain = [("company_id", "in", self.env.companies.ids)]
+        by_code = self.env["stock.warehouse"].search(
+            [("code", "=ilike", text)] + domain
+        )
+        if len(by_code) == 1:
+            return by_code
+        return self._xtd_ai_resolve("stock.warehouse", text, domain=domain)
+
+    def _ps_rfq_args(self, args):
+        """With a warehouse and no company, the RFQ goes to the company of the
+        warehouse (an RFQ cannot receive in another company's warehouse)."""
+        if not args.get("warehouse") or args.get("company"):
+            return args
+        warehouse = self._ps_rfq_warehouse(args["warehouse"])
+        return {**args, "company": str(warehouse.company_id.id)}
+
+    def _ps_rfq_picking_type(self, args):
+        """Receipt operation type of the requested warehouse, in the company of
+        the RFQ (``self`` is the scoped toolbox)."""
+        warehouse = self._ps_rfq_warehouse(args["warehouse"])
+        if warehouse.company_id != self.env.company:
+            raise XtdAiToolError(
+                "validation",
+                self.env._(
+                    "El almacén %(warehouse)s es de %(wh_company)s y la solicitud va "
+                    "a %(company)s: indica la compañía correcta.",
+                    warehouse=warehouse.name,
+                    wh_company=warehouse.company_id.name,
+                    company=self.env.company.name,
+                ),
+            )
+        picking_type = warehouse.in_type_id
+        if not picking_type:
+            raise XtdAiToolError(
+                "validation",
+                self.env._(
+                    "El almacén %s no tiene tipo de operación de recepción.",
+                    warehouse.name,
+                ),
+            )
+        return picking_type
+
+    def _ps_orderpoint_lines(self, vendor, args):
+        """``[(orderpoint, qty)]``: what the scheduler would order today from
+        ``vendor`` in the requested warehouse (``self`` is the scoped toolbox).
+
+        Only automatic rules in force today, of products the vendor supplies
+        and that can be purchased. ``_get_qty_to_order`` is what the scheduler
+        uses: it orders up to the maximum, discounts what is already in draft
+        purchases and rounds to the multiple.
+        """
+        if "stock.warehouse.orderpoint" not in self.env:
+            raise XtdAiToolError(
+                "validation",
+                self.env._("Esta base no tiene reglas de reposición."),
+            )
+        warehouse = self._ps_rfq_warehouse(args["warehouse"])
+        orderpoint_model = self.env["stock.warehouse.orderpoint"]
+        domain = [
+            ("warehouse_id", "=", warehouse.id),
+            ("trigger", "=", "auto"),
+            ("product_tmpl_id.seller_ids.partner_id", "=", vendor.id),
+            ("product_id.purchase_ok", "=", True),
+        ]
+        if "date_start" in orderpoint_model._fields:
+            today = fields.Date.context_today(self)
+            domain += [
+                "|",
+                ("date_start", "=", False),
+                ("date_start", "<=", today),
+                "|",
+                ("date_end", "=", False),
+                ("date_end", ">=", today),
+            ]
+        orderpoints = orderpoint_model.search(domain, order="product_id, id")
+        result = []
+        for orderpoint in orderpoints:
+            qty = orderpoint._get_qty_to_order()
+            if qty > 0:
+                result.append((orderpoint, qty))
+        if not result:
+            raise XtdAiToolError(
+                "validation",
+                self.env._(
+                    "No hay nada que pedir a %(vendor)s en %(warehouse)s según las "
+                    "reglas de reposición (hoy ninguna está por debajo del mínimo).",
+                    vendor=vendor.display_name,
+                    warehouse=warehouse.name,
+                ),
+            )
+        return result[:_MAX_RULE_LINES]
 
     def _ps_rfq_vals(self, args):
         vendor = self._xtd_ai_resolve("res.partner", args["vendor"])
@@ -595,29 +731,65 @@ class XtdAiToolboxPurchase(models.AbstractModel):
                 fields.Date.from_string(args["date_planned"]), time(12, 0)
             )
         lines = []
-        for item in args["lines"]:
-            product = self._xtd_ai_resolve(
-                "product.product", item["product"], domain=[("purchase_ok", "=", True)]
-            )
-            line = {"product_id": product.id, "product_qty": item["quantity"]}
-            if item.get("price_unit") is not None:
-                line["price_unit"] = item["price_unit"]
-            if planned:
-                line["date_planned"] = planned
-            lines.append(Command.create(line))
+        if args.get("from_orderpoints"):
+            if args.get("lines"):
+                raise XtdAiToolError(
+                    "validation",
+                    self.env._(
+                        "Con `from_orderpoints` las líneas las calcula XTD: no "
+                        "envíes `lines`."
+                    ),
+                )
+            if not args.get("warehouse"):
+                raise XtdAiToolError(
+                    "validation",
+                    self.env._("Indica el almacén (`warehouse`) para usar las reglas."),
+                )
+            for orderpoint, qty in self._ps_orderpoint_lines(vendor, args):
+                line = {
+                    "product_id": orderpoint.product_id.id,
+                    "product_qty": qty,
+                    "product_uom_id": orderpoint.product_uom.id,
+                }
+                if "orderpoint_id" in self.env["purchase.order.line"]._fields:
+                    line["orderpoint_id"] = orderpoint.id
+                if planned:
+                    line["date_planned"] = planned
+                lines.append(Command.create(line))
+        else:
+            if not args.get("lines"):
+                raise XtdAiToolError(
+                    "validation",
+                    self.env._("Indica las líneas (`lines`) o `from_orderpoints`."),
+                )
+            for item in args["lines"]:
+                product = self._xtd_ai_resolve(
+                    "product.product",
+                    item["product"],
+                    domain=[("purchase_ok", "=", True)],
+                )
+                line = {"product_id": product.id, "product_qty": item["quantity"]}
+                if item.get("price_unit") is not None:
+                    line["price_unit"] = item["price_unit"]
+                if planned:
+                    line["date_planned"] = planned
+                lines.append(Command.create(line))
         vals = {"partner_id": vendor.id, "order_line": lines}
         if args.get("vendor_reference"):
             vals["partner_ref"] = args["vendor_reference"].strip()
+        if args.get("warehouse"):
+            vals["picking_type_id"] = self._ps_rfq_picking_type(args).id
         return vals
 
     def _preview_create_purchase_rfq(self, args):
         show_company = self._xtd_ai_multi()
+        args = self._ps_rfq_args(args)
         self = self._xtd_ai_scoped(args)  # noqa: PLW0642
         vals = self._ps_rfq_vals(args)
         # new(): computes amounts without writing or consuming the order sequence
         order = self.env["purchase.order"].new(vals)
         summary = self.env._(
-            "Solicitud de presupuesto para %(vendor)s: %(count)s líneas, %(amount)s "
+            "Pedido de compra en borrador para %(vendor)s: %(count)s líneas, %(amount)s "
             "sin impuestos",
             vendor=order.partner_id.display_name,
             count=len(order.order_line),
@@ -625,6 +797,10 @@ class XtdAiToolboxPurchase(models.AbstractModel):
             if order.currency_id
             else order.amount_untaxed,
         )
+        if args.get("warehouse") and order.picking_type_id:
+            summary += self.env._(
+                ", entregar a %s", order.picking_type_id.display_name
+            )
         lines = [
             {
                 "product": self._xtd_ai_text(line.product_id.display_name),
