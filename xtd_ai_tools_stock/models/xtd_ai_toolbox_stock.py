@@ -61,7 +61,14 @@ class XtdAiToolboxStock(models.AbstractModel):
     # area of the request (§6.5): models of the screen and words of the message
     _xtd_ai_skill_hints = {
         "inventario": {
-            "models": ("stock.picking", "stock.quant", "stock.move", "stock.move.line"),
+            "models": (
+                "stock.picking",
+                "stock.quant",
+                "stock.move",
+                "stock.move.line",
+                "stock.warehouse.orderpoint",
+                "stock.location",
+            ),
             "words": (
                 "stock",
                 "existencia",
@@ -75,6 +82,11 @@ class XtdAiToolboxStock(models.AbstractModel):
                 "recepcion",
                 "envio",
                 "disponib",
+                "reposicion",
+                "reabastec",
+                "minimo",
+                "ubicacion",
+                "almacenes",
             ),
         }
     }
