@@ -2,7 +2,7 @@
 
 Herramientas: `search_purchase_orders`, `get_purchase_order`,
 `search_purchase_order_lines`, `purchase_report`,
-`create_purchase_rfq`, `update_record`, `confirm_purchase_order`, `cancel_purchase_rfq`.
+`create_purchase_rfq`, `create_purchase_rfq_from_orderpoints`, `update_record`, `confirm_purchase_order`, `cancel_purchase_rfq`.
 Proveedores y productos: `search_partners`, `search_products`.
 
 ## Qué hacer
@@ -53,10 +53,12 @@ ni «RFQ», salvo que el usuario use esas palabras.
 
 ## Compra según las reglas de reposición
 
-«Hazme un pedido a X en el almacén Y según las reglas de reposición»: llama a
-`create_purchase_rfq` con `vendor`, `warehouse` y `from_orderpoints=true`, **sin
-`lines`**. Las cantidades las calcula XTD (lo que pediría el planificador); no las
-inventes ni las preguntes. Si responde que no hay nada que pedir, díselo al usuario.
+«Hazme un pedido (o una solicitud de presupuesto) a X en el almacén Y según las
+reglas de reposición o de reabastecimiento»: llama a
+`create_purchase_rfq_from_orderpoints` con `vendor` y `warehouse` (id o nombre; si no
+sabes cuál es, `list_warehouses`). **No uses `create_purchase_rfq`** para esto ni envíes
+líneas. Las cantidades las calcula XTD (lo que pediría el planificador); no las inventes
+ni las preguntes. Si responde que no hay nada que pedir, díselo al usuario.
 Para enseñarle antes qué reglas hay, `search_orderpoints` (inventario).
 
 ## Almacén de recepción

@@ -4,6 +4,8 @@ from odoo.tests.common import new_test_user
 
 from odoo.addons.xtd_ai.tests.common import AI_GROUPS, XtdAiCase
 
+TOOL = "create_purchase_rfq_from_orderpoints"
+
 
 @tagged("post_install", "-at_install")
 class TestRfqFromOrderpoints(XtdAiCase):
@@ -74,12 +76,12 @@ class TestRfqFromOrderpoints(XtdAiCase):
         args = {
             "vendor": "Proveedor Reglas Uno",
             "warehouse": "ARG",
-            "from_orderpoints": True,
         }
         args.update(extra)
-        return self.call(
-            self.buyer, self.run_for_buyer(), "create_purchase_rfq", args
-        )["structuredContent"]
+        tool = "create_purchase_rfq" if "lines" in args else TOOL
+        return self.call(self.buyer, self.run_for_buyer(), tool, args)[
+            "structuredContent"
+        ]
 
     def lines_by_product(self, order):
         return {ln.product_id: ln for ln in order.order_line}
@@ -155,26 +157,41 @@ class TestRfqFromOrderpoints(XtdAiCase):
         self.assertEqual(set(self.lines_by_product(order)), {self.product_b})
 
     def test_arguments_are_validated(self):
-        res = self.create_po(lines=[{"product": "RA-1", "quantity": 1}])
-        self.assertEqual(res["error"]["code"], "validation", res)
-        self.set_confirm(self.buyer, False)
-        res = self.call(
-            self.buyer,
-            self.run_for_buyer(),
-            "create_purchase_rfq",
-            {"vendor": "Proveedor Reglas Uno", "from_orderpoints": True},
-        )["structuredContent"]
-        self.assertEqual(res["error"]["code"], "validation", res)
-        res = self.call(
-            self.buyer,
-            self.run_for_buyer(),
-            "create_purchase_rfq",
+        # the rules tool takes no lines and needs the warehouse
+        for args in (
+            {"vendor": "Proveedor Reglas Uno", "warehouse": "ARG", "lines": []},
             {"vendor": "Proveedor Reglas Uno"},
-        )["structuredContent"]
-        self.assertEqual(res["error"]["code"], "validation", res)
+            {"vendor": "Proveedor Reglas Uno", "warehouse": "ARG", "from_orderpoints": True},
+        ):
+            self.set_confirm(self.buyer, False)
+            res = self.call(self.buyer, self.run_for_buyer(), TOOL, args)[
+                "structuredContent"
+            ]
+            self.assertEqual(res["error"]["code"], "validation", args)
+        # the lines tool no longer has the flag and needs the lines
+        for args in (
+            {"vendor": "Proveedor Reglas Uno", "from_orderpoints": True},
+            {"vendor": "Proveedor Reglas Uno"},
+        ):
+            res = self.call(
+                self.buyer, self.run_for_buyer(), "create_purchase_rfq", args
+            )["structuredContent"]
+            self.assertEqual(res["error"]["code"], "validation", args)
+
+    def test_schemas_are_easy_for_a_strict_model(self):
+        """The reason of the split: no optional flag decides the behaviour."""
+        toolbox = self.env["xtd.ai.toolbox"]
+        tools = toolbox._xtd_ai_tools()
+        rules = toolbox._xtd_ai_schema(tools[TOOL])
+        self.assertEqual(rules["required"], ["vendor", "warehouse"])
+        self.assertNotIn("lines", rules["properties"])
+        lines = toolbox._xtd_ai_schema(tools["create_purchase_rfq"])
+        self.assertNotIn("from_orderpoints", lines["properties"])
+        self.assertIn("lines", lines["required"])
+        self.assertEqual(tools[TOOL]["kind"], "draft")
 
     def test_explicit_lines_still_work(self):
-        res = self.create_po(from_orderpoints=False, lines=[{"product": "RA-1", "quantity": 7}])
+        res = self.create_po(lines=[{"product": "RA-1", "quantity": 7}])
         self.assertEqual(res["status"], "ok", res)
         order = self.env["purchase.order"].browse(res["data"]["id"])
         self.assertEqual(order.order_line.product_qty, 7.0)
@@ -185,12 +202,8 @@ class TestRfqFromOrderpoints(XtdAiCase):
         res = self.call(
             self.buyer,
             self.run_for_buyer(),
-            "create_purchase_rfq",
-            {
-                "vendor": "Proveedor Reglas Uno",
-                "warehouse": "ARG",
-                "from_orderpoints": True,
-            },
+            TOOL,
+            {"vendor": "Proveedor Reglas Uno", "warehouse": "ARG"},
         )["structuredContent"]
         self.assertEqual(res["status"], "pending_confirmation", res)
         self.assertIn("2 líneas", res["summary"])

@@ -1453,6 +1453,18 @@
         "cards": 1,
         "reply_none": ["^\\s*No puedo"]
       }
+    },
+    {
+      "id": "v24",
+      "area": "compras",
+      "user": "ai_compras",
+      "turns": [
+        "Hazme una solicitud de presupuesto a Suministros Iberia SA en el almacén principal según las reglas de reabastecimiento de los productos"
+      ],
+      "expect": {
+        "tools_all": ["create_purchase_rfq_from_orderpoints"],
+        "tools_none": ["create_purchase_rfq"]
+      }
     }
   ]
 }

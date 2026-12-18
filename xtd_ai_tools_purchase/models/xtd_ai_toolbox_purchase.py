@@ -509,13 +509,8 @@ class XtdAiToolboxPurchase(models.AbstractModel):
             "proveedor, con "
             "una o varias líneas (producto y cantidad; precio unitario opcional: si "
             "se omite, "
-            "XTD usa la tarifa del proveedor). Modo «según reglas de reposición»: "
-            "con `from_orderpoints=true`, `vendor` y `warehouse` (y sin `lines`), las "
-            "líneas y cantidades las calcula XTD con las reglas de reposición "
-            "automáticas vigentes hoy de los productos de ese proveedor en ese "
-            "almacén que están por debajo del mínimo: la misma cantidad que pediría "
-            "el planificador (hasta el máximo, descontando lo ya pedido en borradores "
-            "y respetando múltiplos). No inventes cantidades en ese modo. "
+            "XTD usa la tarifa del proveedor). Para «según las reglas de "
+            "reposición» NO uses esta: usa create_purchase_rfq_from_orderpoints. "
             "Opcionalmente fecha prevista de "
             "llegada, "
             "referencia del proveedor y `warehouse` (nombre, código o id del almacén "
@@ -537,13 +532,6 @@ class XtdAiToolboxPurchase(models.AbstractModel):
                     "minLength": 1,
                     "maxLength": 100,
                     "description": "Nombre o id del proveedor.",
-                },
-                "from_orderpoints": {
-                    "type": "boolean",
-                    "description": (
-                        "Calcular líneas y cantidades desde las reglas de reposición "
-                        "(requiere `warehouse`; no se envía `lines`)."
-                    ),
                 },
                 "lines": {
                     "type": "array",
@@ -584,7 +572,7 @@ class XtdAiToolboxPurchase(models.AbstractModel):
                 },
                 "company": _COMPANY,
             },
-            required=["vendor"],
+            required=["vendor", "lines"],
         ),
         kind="draft",
         skill="compras",
@@ -621,6 +609,63 @@ class XtdAiToolboxPurchase(models.AbstractModel):
         if self._xtd_ai_multi():
             data["company"] = order.company_id.name
         return {"data": data, "records": order}
+
+    @xtd_ai_tool(
+        name="create_purchase_rfq_from_orderpoints",
+        title="Crear pedido de compra según reglas de reposición",
+        description=(
+            "Crea un PEDIDO DE COMPRA en BORRADOR a un proveedor para un almacén, "
+            "calculando XTD las líneas y cantidades con las reglas de reposición "
+            "automáticas vigentes hoy de los productos de ese proveedor en ese "
+            "almacén que están por debajo del mínimo: la misma cantidad que pediría "
+            "el planificador (hasta el máximo, descontando lo ya pedido en borradores "
+            "y respetando múltiplos). Úsala para «hazme un pedido a X en el almacén Y "
+            "según las reglas de reposición/reabastecimiento». No envíes líneas ni "
+            "cantidades: no las inventes. Si no hay nada por debajo del mínimo, lo "
+            "dice. Opcionalmente fecha prevista de llegada y referencia del "
+            "proveedor. El pedido usa el tipo de operación de recepción del almacén y "
+            "se crea en su compañía si no indicas `company`. No confirma ni envía "
+            "nada. Para líneas con cantidades que da el usuario usa "
+            "create_purchase_rfq."
+        ),
+        input_schema=_obj(
+            {
+                "vendor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Nombre o id del proveedor.",
+                },
+                "warehouse": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "description": "Almacén (nombre, código o id).",
+                },
+                "date_planned": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Fecha prevista de llegada, AAAA-MM-DD.",
+                },
+                "vendor_reference": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Referencia del proveedor.",
+                },
+                "company": _COMPANY,
+            },
+            required=["vendor", "warehouse"],
+        ),
+        kind="draft",
+        skill="compras",
+        groups=PURCHASE_GROUPS,
+        preview="_preview_create_purchase_rfq_from_orderpoints",
+    )
+    def tool_create_purchase_rfq_from_orderpoints(self, args):
+        return self.tool_create_purchase_rfq({**args, "from_orderpoints": True})
+
+    def _preview_create_purchase_rfq_from_orderpoints(self, args):
+        return self._preview_create_purchase_rfq({**args, "from_orderpoints": True})
 
     def _ps_rfq_warehouse(self, value):
         """The warehouse named by code, name or id among the user's active
@@ -760,7 +805,10 @@ class XtdAiToolboxPurchase(models.AbstractModel):
             if not args.get("lines"):
                 raise XtdAiToolError(
                     "validation",
-                    self.env._("Indica las líneas (`lines`) o `from_orderpoints`."),
+                    self.env._(
+                        "Indica las líneas (`lines`). Para pedir según las reglas "
+                        "de reposición usa create_purchase_rfq_from_orderpoints."
+                    ),
                 )
             for item in args["lines"]:
                 product = self._xtd_ai_resolve(
