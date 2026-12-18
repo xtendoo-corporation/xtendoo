@@ -10,7 +10,7 @@
     "author": "Xtendoo Corporation",
     "website": "https://xtendoo.es",
     "depends": ["account_financial_report"],
-    "data": ["views/report_templates.xml"],
+    "data": ["views/report_templates.xml", "views/menu.xml"],
     "installable": True,
     "application": False,
     "license": "AGPL-3",
