@@ -1,5 +1,6 @@
 from . import xtd_ai_audit
 from . import xtd_ai_conversation
+from . import xtd_ai_stt
 from . import xtd_ai_message
 from . import xtd_ai_run
 from . import xtd_ai_run_job

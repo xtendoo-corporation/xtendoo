@@ -125,6 +125,7 @@ class XtdAiAudit(models.Model):
             ("undo", "Undo"),
             ("guard_blocked", "Guard blocked"),
             ("attachment_read", "Attachment read"),
+            ("voice_transcribe", "Voice transcription"),
         ],
         required=True,
         index=True,

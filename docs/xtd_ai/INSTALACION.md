@@ -120,3 +120,40 @@ cada ejecución queda registrado en Odoo.
 - `CONTRACT.md`: contrato técnico entre componentes (§15: agente integrado en Odoo; §16: organización de módulos).
 - `CASOS_DE_USO.md`: casos de prueba por rol.
 - `ESTUDIO_JEV.md`: estudio de un modelo alternativo de decisiones.
+
+## Dictado por voz (opcional)
+
+El botón del micrófono del chat graba, transcribe **en el propio servidor** con
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) y deja el texto en la caja
+de mensaje para que el usuario lo revise antes de enviarlo. El audio no se envía a la API de
+Anthropic ni se guarda (solo se audita el evento `voice_transcribe` con tamaño y nº de
+caracteres). El botón solo aparece si el motor y el modelo están instalados.
+
+Requisitos en la imagen/servidor de Odoo:
+
+```bash
+pip install faster-whisper "av<17"        # av 17+ no es compatible con faster-whisper 1.2.x
+# modelo CTranslate2 (Systran/faster-whisper-small): config.json, model.bin,
+# tokenizer.json y vocabulary.txt en <data_dir>/xtd_ai_models/small/
+```
+
+Servidor sin internet: descargar las ruedas y el modelo en otra máquina e instalar con
+`pip install --no-index --find-links <dir> faster-whisper`. Para que sobreviva a recrear el
+contenedor, añadir el `pip install` a la imagen y dejar el modelo en un volumen.
+
+El micrófono del navegador solo funciona en HTTPS o `localhost`.
+
+Parámetros del sistema (`xtd_ai.stt_*`, todos opcionales):
+
+| Parámetro | Por defecto | Efecto |
+|---|---|---|
+| `enabled` | `True` | Activa/desactiva el dictado |
+| `model` | `small` | Subcarpeta del modelo dentro de `model_dir` |
+| `model_dir` | `<data_dir>/xtd_ai_models` | Carpeta de modelos |
+| `language` | `es` | Idioma (vacío = autodetectar) |
+| `max_mb` | `5` | Tamaño máximo del audio |
+| `max_concurrent` | `2` | Transcripciones simultáneas |
+| `threads` | `4` | Hilos de CPU por transcripción |
+
+La transcripción corre en un proceso hijo (carga el modelo en ~1 s y libera la memoria al
+terminar), así que no afecta al límite de memoria del worker de Odoo.

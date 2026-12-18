@@ -408,10 +408,22 @@
           >
                         <i class="fa fa-paperclip" />
                     </button>
+                    <button
+            t-if="voiceAvailable"
+            t-attf-class="o_xtd_ai_mic btn btn-sm rounded-circle #{voice.status === 'recording' ? 'o_xtd_ai_mic_on' : ''}"
+            t-att-title="micTitle"
+            t-att-aria-label="micTitle"
+            t-att-disabled="!canDictate"
+            t-on-click="onMicClick"
+          >
+                        <i t-if="voice.status === 'transcribing'" class="fa fa-spinner fa-spin" />
+                        <i t-elif="voice.status === 'recording'" class="fa fa-stop" />
+                        <i t-else="" class="fa fa-microphone" />
+                    </button>
                     <textarea
             class="o_xtd_ai_input flex-grow-1"
             rows="1"
-            placeholder="Escribe tu mensaje…"
+            t-att-placeholder="voice.status === 'recording' ? 'Grabando… pulsa para parar' : 'Escribe tu mensaje…'"
             t-ref="input"
             t-model="state.draft"
             t-on-keydown="onKeydown"

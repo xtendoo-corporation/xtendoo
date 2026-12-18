@@ -334,11 +334,38 @@ class XtdAiChatController(http.Controller):
     def _json(self, data, status=200):
         return request.make_json_response(data, status=status)
 
+    @http.route(
+        "/xtd_ai/chat/transcribe",
+        type="http",
+        auth="user",
+        methods=["POST"],
+        csrf=True,
+    )
+    def transcribe(self, audio=None, **kwargs):
+        """Voice dictation: audio in, text out. Nothing is stored (user env)."""
+        try:
+            env = self._env()
+            if audio is None or not hasattr(audio, "read"):
+                raise UserError(_("No se ha recibido audio."))
+            stt = env["xtd.ai.stt"]
+            data = audio.read(stt._xtd_ai_stt_max_bytes() + 1)
+            name = (audio.filename or "").lower()
+            suffix = os.path.splitext(name)[1]
+            if not re.fullmatch(r"\.[a-z0-9]{1,5}", suffix):
+                suffix = ".webm"
+            text = stt._xtd_ai_transcribe(data, suffix=suffix)
+        except AccessError as exc:
+            return self._json({"error": str(exc.args[0])}, status=403)
+        except UserError as exc:
+            return self._json({"error": str(exc.args[0])}, status=400)
+        return self._json({"text": text})
+
     def _settings(self, env):
         forced = env["res.users"]._xtd_ai_force_confirmation()
         return {
             "forced": forced,
             "confirm_writes": True if forced else bool(env.user.xtd_ai_confirm_writes),
+            "voice": env["xtd.ai.stt"]._xtd_ai_stt_available(),
         }
 
     # ------------------------------------------------------------------

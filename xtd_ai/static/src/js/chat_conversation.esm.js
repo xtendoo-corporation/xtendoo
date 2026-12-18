@@ -1,5 +1,13 @@
-import {Component, useEffect, useExternalListener, useRef, useState} from "@odoo/owl";
+import {
+    Component,
+    onWillUnmount,
+    useEffect,
+    useExternalListener,
+    useRef,
+    useState,
+} from "@odoo/owl";
 import {_t} from "@web/core/l10n/translation";
+import {browser} from "@web/core/browser/browser";
 import {useService} from "@web/core/utils/hooks";
 import {deserializeDateTime} from "@web/core/l10n/dates";
 import {parseSafeMarkdown} from "./safe_markdown.esm";
@@ -88,6 +96,11 @@ export class ChatConversation extends Component {
         this.inputRef = useRef("input");
         this.fileRef = useRef("file");
         this.accept = ACCEPT;
+        this.voice = useState({status: "idle"}); // idle | recording | transcribing
+        this._recorder = null;
+        this._stream = null;
+        this._timer = null;
+        onWillUnmount(() => this.stopVoice(true));
         useEffect(
             () => {
                 const el = this.listRef.el;
@@ -237,6 +250,125 @@ export class ChatConversation extends Component {
         if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
             ev.preventDefault();
             this.onSend();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Voice dictation: record (MediaRecorder) -> server transcribes -> text in
+    // the composer for the user to review. The audio is never kept.
+    // ------------------------------------------------------------------
+    get voiceAvailable() {
+        return Boolean(this.state.settings.voice) && Boolean(window.MediaRecorder);
+    }
+
+    get canDictate() {
+        return (
+            !this.isReadOnly &&
+            this.voice.status !== "transcribing" &&
+            (this.voice.status === "recording" ||
+                (!this.state.runningRunId && !this.state.busy))
+        );
+    }
+
+    get micTitle() {
+        if (this.voice.status === "recording") {
+            return _t("Parar y transcribir");
+        }
+        if (this.voice.status === "transcribing") {
+            return _t("Transcribiendo…");
+        }
+        return _t("Dictar por voz");
+    }
+
+    async onMicClick() {
+        if (this.voice.status === "recording") {
+            this.stopVoice(false);
+        } else if (this.voice.status === "idle" && this.canDictate) {
+            await this.startVoice();
+        }
+    }
+
+    async startVoice() {
+        this.state.error = null;
+        try {
+            this._stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        } catch {
+            this.state.error = _t(
+                "No se puede acceder al micrófono. Revisa el permiso del navegador (requiere HTTPS o localhost)."
+            );
+            return;
+        }
+        const chunks = [];
+        const recorder = new MediaRecorder(this._stream);
+        this._recorder = recorder;
+        recorder.ondataavailable = (ev) => ev.data.size && chunks.push(ev.data);
+        recorder.onstop = () => {
+            const type = recorder.mimeType || "audio/webm";
+            this.releaseMic();
+            if (this._discard || !chunks.length) {
+                this.voice.status = "idle";
+                return;
+            }
+            this.transcribe(new Blob(chunks, {type}));
+        };
+        this._discard = false;
+        recorder.start();
+        this.voice.status = "recording";
+        // Hard stop so a forgotten recording can't grow past the server limit
+        this._timer = setTimeout(() => this.stopVoice(false), 120000);
+    }
+
+    stopVoice(discard) {
+        clearTimeout(this._timer);
+        this._discard = discard;
+        if (this._recorder && this._recorder.state !== "inactive") {
+            this._recorder.stop();
+        } else {
+            this.releaseMic();
+        }
+    }
+
+    releaseMic() {
+        if (this._stream) {
+            this._stream.getTracks().forEach((t) => t.stop());
+        }
+        this._stream = null;
+        this._recorder = null;
+    }
+
+    async transcribe(blob) {
+        this.voice.status = "transcribing";
+        try {
+            const ext = blob.type.includes("ogg")
+                ? ".ogg"
+                : blob.type.includes("mp4")
+                ? ".m4a"
+                : ".webm";
+            const form = new FormData();
+            form.append("csrf_token", odoo.csrf_token);
+            form.append("audio", blob, `voz${ext}`);
+            const response = await browser.fetch("/xtd_ai/chat/transcribe", {
+                method: "POST",
+                body: form,
+            });
+            const data = await response.json();
+            if (!response.ok || data.error) {
+                throw new Error(data.error || _t("No se pudo transcribir el audio."));
+            }
+            if (data.text) {
+                const current = this.state.draft.trim();
+                this.state.draft = current ? `${current} ${data.text}` : data.text;
+            } else {
+                this.state.error = _t("No se ha entendido nada. Prueba a hablar más cerca.");
+            }
+            this.syncInput();
+            if (this.inputRef.el) {
+                this.inputRef.el.focus();
+            }
+        } catch (error) {
+            this.state.error = error.message;
+        } finally {
+            this.voice.status = "idle";
         }
     }
 

@@ -884,18 +884,51 @@ class TestChatRoutes(HttpCase):
     def test_settings_toggle_and_forced(self):
         self.login(self.u1)
         res = self.ok("/xtd_ai/chat/settings", confirm_writes=False)
-        self.assertEqual(res, {"forced": False, "confirm_writes": False})
+        self.assertEqual(res["forced"], False)
+        self.assertEqual(res["confirm_writes"], False)
         self.assertFalse(self.u1.xtd_ai_confirm_writes)
         self.env["ir.config_parameter"].sudo().set_param(
             "xtd_ai.force_confirmation", "True"
         )
         res = self.ok("/xtd_ai/chat/settings", confirm_writes=False)
-        self.assertEqual(res, {"forced": True, "confirm_writes": True})
+        self.assertEqual(res["forced"], True)
+        self.assertEqual(res["confirm_writes"], True)
         self.env["ir.config_parameter"].sudo().set_param(
             "xtd_ai.force_confirmation", "False"
         )
         res = self.ok("/xtd_ai/chat/settings", confirm_writes=True)
         self.assertEqual(res["confirm_writes"], True)
+
+    # -- voice dictation ----------------------------------------------------
+    def transcribe(self, data=b"abc"):
+        return self.url_open(
+            "/xtd_ai/chat/transcribe",
+            data={"csrf_token": http.Request.csrf_token(self)},
+            files={"audio": ("voz.webm", data, "audio/webm")},
+        )
+
+    def test_transcribe_route(self):
+        stt = "odoo.addons.xtd_ai.models.xtd_ai_stt.XtdAiStt"
+        self.login(self.u1)
+        with (
+            patch(f"{stt}._xtd_ai_stt_available", return_value=True),
+            patch(f"{stt}._xtd_ai_stt_engine", return_value="hola"),
+        ):
+            res = self.transcribe()
+            self.assertEqual(res.status_code, 200, res.text)
+            self.assertEqual(res.json(), {"text": "hola"})
+            self.assertTrue(self.ok("/xtd_ai/chat/settings")["voice"])
+        with patch(f"{stt}._xtd_ai_stt_available", return_value=False):
+            res = self.transcribe()
+            self.assertEqual(res.status_code, 400)
+            self.assertIn("error", res.json())
+            self.assertFalse(self.ok("/xtd_ai/chat/settings")["voice"])
+        self.login(self.plain)
+        with (
+            patch(f"{stt}._xtd_ai_stt_available", return_value=True),
+            patch(f"{stt}._xtd_ai_stt_engine", return_value="x"),
+        ):
+            self.assertEqual(self.transcribe().status_code, 403)
 
     # -- attachments (CONTRACT §14) ----------------------------------------
     PDF = make_pdf()

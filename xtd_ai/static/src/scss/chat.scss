@@ -210,6 +210,19 @@
         padding: 0;
         flex: 0 0 auto;
     }
+    .o_xtd_ai_mic {
+        color: $gray-600;
+        width: 2rem;
+        height: 2rem;
+        padding: 0;
+        flex: 0 0 auto;
+
+        &.o_xtd_ai_mic_on {
+            color: $white;
+            background-color: $danger;
+            animation: o_xtd_ai_mic_pulse 1.2s ease-in-out infinite;
+        }
+    }
     .o_xtd_ai_send {
         width: 2rem;
         height: 2rem;
@@ -261,5 +274,15 @@
         width: 100%;
         max-width: 52rem;
         margin: 0 auto;
+    }
+}
+
+@keyframes o_xtd_ai_mic_pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.55;
     }
 }
