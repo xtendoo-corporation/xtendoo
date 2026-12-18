@@ -248,10 +248,15 @@ export class XtdGeneralLedger extends Component {
   }
 
   formatAmount(value) {
-    return formatFloat(value, {digits: [16, 2]});
+    const text = formatFloat(value, {digits: [16, 2]});
+    const symbol = this.state.options.currency_symbol;
+    return symbol ? `${text}\u00a0${symbol}` : text;
   }
 
   amountClass(value) {
+    if (!value) {
+      return "o_xt_gl_zero";
+    }
     return value < 0 ? "o_xt_gl_negative" : "";
   }
 }

@@ -3,9 +3,11 @@
     .o_xt_gl_card {
         border: 1px solid #dee2e6;
         border-radius: 0.25rem;
-        padding: 1.25rem 1.5rem;
+        padding: 1.5rem 1.5rem 2rem;
         font-size: 0.8rem;
-        min-width: 800px;
+        max-width: 1180px;
+        margin: 0 auto;
+        background: #fff;
     }
 
     .o_xt_gl_title {
@@ -22,7 +24,7 @@
             padding: 0.25rem 0.75rem;
         }
 
-        thead th {
+        thead tr:last-child th {
             position: sticky;
             top: -1rem;
             z-index: 2;
@@ -33,18 +35,14 @@
             border-bottom: 1px solid #dee2e6;
         }
 
+        thead th { background: #fff; }
+
         tbody td {
             border-bottom: 1px solid #e9ecef;
             vertical-align: middle;
         }
     }
 
-    .o_xt_gl_col_date { width: 7.5rem; }
-    .o_xt_gl_col_label { width: 28%; }
-    .o_xt_gl_table th:nth-child(2) { width: 11rem; }
-    .o_xt_gl_table th:nth-child(3) { width: 5rem; }
-    .o_xt_gl_table th:nth-child(4) { width: 16%; }
-    .o_xt_gl_table th.o_xt_gl_num { width: 8.5rem; }
 
     .o_xt_gl_num {
         text-align: right;
@@ -52,7 +50,7 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .o_xt_gl_negative { color: #b02a37; }
+    .o_xt_gl_negative { color: #dc3545; }
 
     .o_xt_gl_ellipsis {
         overflow: hidden;
@@ -62,13 +60,30 @@
 
     .o_xt_gl_account {
         cursor: pointer;
-        background: #dee2e6;
-        color: #495057;
-        font-weight: 600;
+        color: #212529;
 
-        td { border-bottom: 0; }
-        &:hover td { filter: brightness(0.97); }
+        &:hover td { background: #f8f9fa; }
+
+        &.o_xt_gl_open td {
+            background: #e9ecef;
+            font-weight: 700;
+            border-bottom-color: #dee2e6;
+        }
     }
+
+    .o_xt_gl_zero { color: #ced4da; }
+
+    .o_xt_gl_period_row th { border: 0; padding-bottom: 0.25rem; }
+
+    .o_xt_gl_period_box {
+        border: 1px solid #dee2e6 !important;
+        font-weight: 400;
+        color: #495057;
+        padding: 0.35rem 0.75rem;
+    }
+
+    .o_xt_gl_line td:first-child { padding-left: 2rem; }
+    .o_xt_gl_initial td:first-child { padding-left: 2rem; }
 
     .o_xt_gl_caret { width: 1rem; color: #6b7785; }
 

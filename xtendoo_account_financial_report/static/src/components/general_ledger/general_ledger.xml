@@ -70,12 +70,25 @@
                 <div class="o_xt_gl_card">
                     <div class="o_xt_gl_title">
                         <span class="fw-bold">Libro mayor</span>
-                        <span class="text-muted ms-2" t-out="periodLabel" />
                         <span class="text-muted ms-2">· importes en <t t-out="state.options.currency" /></span>
                         <span t-if="state.loading" class="ms-2 text-muted"><i class="fa fa-circle-o-notch fa-spin" /></span>
                     </div>
                     <table class="o_xt_gl_table">
+                        <colgroup>
+                            <col style="width: 7.5rem" />
+                            <col style="width: 11rem" />
+                            <col style="width: 5rem" />
+                            <col style="width: 16%" />
+                            <col />
+                            <col style="width: 9.5rem" />
+                            <col style="width: 9.5rem" />
+                            <col style="width: 9.5rem" />
+                        </colgroup>
                         <thead>
+                            <tr class="o_xt_gl_period_row">
+                                <th colspan="5" />
+                                <th colspan="3" class="o_xt_gl_period_box" t-out="periodLabel" />
+                            </tr>
                             <tr>
                                 <th class="o_xt_gl_col_date">Fecha</th>
                                 <th>Asiento</th>
@@ -92,13 +105,13 @@
                                 <td colspan="8">No hay movimientos en el periodo seleccionado.</td>
                             </tr>
                             <t t-foreach="state.accounts" t-as="account" t-key="account.id">
-                                <tr class="o_xt_gl_account" t-att-data-account-id="account.id" t-on-click="() => this.toggleAccount(account)">
+                                <tr t-attf-class="o_xt_gl_account {{ isOpen(account.id) ? 'o_xt_gl_open' : '' }}" t-att-data-account-id="account.id" t-on-click="() => this.toggleAccount(account)">
                                     <td colspan="5">
                                         <i t-attf-class="fa {{ isOpen(account.id) ? 'fa-caret-down' : 'fa-caret-right' }} o_xt_gl_caret" />
-                                        <span class="fw-bold" t-out="account.code" /> <span t-out="account.name" />
+                                        <span t-out="account.code" /> <span t-out="account.name" />
                                     </td>
-                                    <td class="o_xt_gl_num" t-out="formatAmount(account.debit)" />
-                                    <td class="o_xt_gl_num" t-out="formatAmount(account.credit)" />
+                                    <td t-attf-class="o_xt_gl_num {{ amountClass(account.debit) }}" t-out="formatAmount(account.debit)" />
+                                    <td t-attf-class="o_xt_gl_num {{ amountClass(account.credit) }}" t-out="formatAmount(account.credit)" />
                                     <td t-attf-class="o_xt_gl_num {{ amountClass(account.balance) }}" t-out="formatAmount(account.balance)" />
                                 </tr>
                                 <t t-if="isOpen(account.id)">
@@ -114,8 +127,8 @@
                                         <td t-out="line.journal" />
                                         <td class="o_xt_gl_ellipsis" t-att-title="line.partner" t-out="line.partner" />
                                         <td class="o_xt_gl_ellipsis" t-att-title="line.label" t-out="line.label || line.ref" />
-                                        <td class="o_xt_gl_num" t-out="line.debit ? formatAmount(line.debit) : ''" />
-                                        <td class="o_xt_gl_num" t-out="line.credit ? formatAmount(line.credit) : ''" />
+                                        <td t-attf-class="o_xt_gl_num {{ amountClass(line.debit) }}" t-out="formatAmount(line.debit)" />
+                                        <td t-attf-class="o_xt_gl_num {{ amountClass(line.credit) }}" t-out="formatAmount(line.credit)" />
                                         <td t-attf-class="o_xt_gl_num {{ amountClass(line.balance) }}" t-out="formatAmount(line.balance)" />
                                     </tr>
                                     <tr t-if="state.open[account.id].loading" class="o_xt_gl_loading">

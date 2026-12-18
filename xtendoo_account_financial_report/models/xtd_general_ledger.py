@@ -81,6 +81,7 @@ class XtdGeneralLedger(models.AbstractModel):
             "search": (options.get("search") or "").strip(),
             "company_ids": company_ids,
             "currency": self.env.company.currency_id.name,
+            "currency_symbol": self.env.company.currency_id.symbol,
             "journals": [
                 {
                     "id": journal.id,
