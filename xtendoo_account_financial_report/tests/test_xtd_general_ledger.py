@@ -111,7 +111,8 @@ class TestXtdGeneralLedger(TransactionCase):
         action = self.service.action_open_move_lines(OPTIONS, self.expense.id)
         self.assertEqual(action["res_model"], "account.move.line")
         lines = self.env["account.move.line"].search(action["domain"])
-        self.assertEqual(len(lines), 3)  # Feb is outside, the draft excluded
+        # Period (3 posted) plus the February entry that makes the initial balance.
+        self.assertEqual(len(lines), 4)
         self.assertEqual(lines.account_id, self.expense)
 
     def test_journal_filter(self):

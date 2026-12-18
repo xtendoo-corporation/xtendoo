@@ -255,16 +255,18 @@ class XtdGeneralLedger(models.AbstractModel):
         self._check_access()
         options = self.get_options(options)
         account = self.env["account.account"].browse(int(account_id)).exists()
-        states = ["posted"] if options["target_move"] == "posted" else ["posted", "draft"]
-        domain = [
-            ("company_id", "in", self.env.companies.ids),
-            ("parent_state", "in", states),
-            ("account_id", "=", account.id),
-            ("date", ">=", options["date_from"]),
-            ("date", "<=", options["date_to"]),
-        ]
-        if options["journal_ids"]:
-            domain.append(("journal_id", "in", options["journal_ids"]))
+        # The period plus what the initial balance is made of, so an account
+        # that only carries a balance forward does not open an empty list.
+        date_from = fields.Date.to_date(options["date_from"])
+        in_period = Domain("date", ">=", options["date_from"]) & Domain(
+            "date", "<=", options["date_to"]
+        )
+        domain = (
+            self._base_domain(options)
+            & Domain("account_id", "=", account.id)
+            & (in_period | self._initial_domain(options, date_from))
+        )
+        domain = list(domain)
         return {
             "type": "ir.actions.act_window",
             "name": _("Journal Items: %s", account.display_name),
