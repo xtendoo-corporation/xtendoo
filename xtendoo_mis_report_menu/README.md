@@ -29,14 +29,21 @@ Dependencias Community transitivas principales:
 - Compañías tomadas del selector multiempresa global de Odoo.
 - Selección de asientos publicados o todos los asientos desde Opciones.
 - Selección opcional de diarios.
-- Ocultación de filas sin importe.
+- Recarga automática al cambiar cualquier opción, sin perder el informe abierto.
+- Navegación de periodo con flechas ◀ ▶ (mes, trimestre, ejercicio, fecha de cierre o
+  rango personalizado).
+- Comparación con N periodos anteriores o N años anteriores.
+- Opciones recordadas durante la sesión del navegador (por compañías activas).
+- Ocultar ceros, plegar/expandir ramas, búsqueda de líneas y orden por columna,
+  todo en el navegador sin nuevas llamadas al servidor.
 - Opciones de PDF apaisado y descripción de columnas.
 - Detalle de cuentas cargado bajo demanda.
 - Drilldown a apuntes contables.
 - Exportación PDF y XLSX mediante MIS Builder.
 
-La interfaz usa exclusivamente componentes y clases estándar de Odoo y
-Bootstrap. El módulo no incluye CSS propio.
+La interfaz usa componentes y clases estándar de Odoo y Bootstrap, más una
+pequeña hoja SCSS propia (`interactive_report.scss`) para el aspecto de informe
+contable.
 
 ## Instalación
 

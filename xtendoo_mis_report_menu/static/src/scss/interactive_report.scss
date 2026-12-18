@@ -98,4 +98,30 @@
     .o_xt_mis_report_body {
         min-height: 0;
     }
+
+    .o_xt_sortable {
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .o_xt_search {
+        min-width: 10rem;
+        max-width: 14rem;
+    }
+
+    // Nombres largos de línea: una sola línea con puntos suspensivos; el
+    // texto completo está en el atributo title.
+    .o_xt_label {
+        display: inline-block;
+        max-width: 40rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
+    }
+}
+
+.o_xt_journal_menu {
+    max-height: 60vh;
+    overflow-y: auto;
 }

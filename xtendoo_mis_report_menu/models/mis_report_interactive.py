@@ -15,7 +15,7 @@ class MisReportInteractive(models.AbstractModel):
     @api.model
     def get_options(self, previous_options=None):
         options = dict(previous_options or {})
-        reports = self.env["mis.report"].search([], order="name, id")
+        reports = self._get_available_reports()
         if not reports:
             raise UserError(_("No MIS report templates are available."))
 
@@ -49,6 +49,7 @@ class MisReportInteractive(models.AbstractModel):
                     "id": journal.id,
                     "name": journal.display_name,
                     "company_id": journal.company_id.id,
+                    "company_name": journal.company_id.name,
                 }
                 for journal in journals
             ],
@@ -56,6 +57,7 @@ class MisReportInteractive(models.AbstractModel):
             "date_to": fields.Date.to_string(date_to),
             "period_type": period_type,
             "comparison": comparison,
+            "comparison_periods": self._get_comparison_count(options),
             "target_move": ("all" if options.get("target_move") == "all" else "posted"),
             "hide_zero": bool(options.get("hide_zero", False)),
             "landscape_pdf": bool(options.get("landscape_pdf", False)),
@@ -70,6 +72,28 @@ class MisReportInteractive(models.AbstractModel):
         }
 
     @api.model
+    def _get_unsupported_reports(self):
+        """Reports whose columns need a move line source other than journal items
+        (for instance the cash flow forecast): they cannot run on the
+        temporary instance of this screen."""
+        periods = (
+            self.env["mis.report.instance.period"]
+            .sudo()
+            .search(
+                [
+                    ("source", "=", "actuals_alt"),
+                    ("source_aml_model_id.model", "!=", "account.move.line"),
+                ]
+            )
+        )
+        return periods.report_instance_id.report_id
+
+    @api.model
+    def _get_available_reports(self):
+        reports = self.env["mis.report"].search([], order="name, id")
+        return reports - self._get_unsupported_reports()
+
+    @api.model
     def get_report_data(self, previous_options=None):
         options = self.get_options(previous_options)
         if not options["report_id"]:
@@ -82,8 +106,7 @@ class MisReportInteractive(models.AbstractModel):
             options["report_id"],
             options["allow_account_details"],
         )
-        if options["hide_zero"]:
-            report_data["body"] = self._hide_zero_rows(report_data["body"])
+        self._add_hierarchy_metadata(report_data["body"])
         options["instance_id"] = instance.id
         return {"options": options, "report": report_data}
 
@@ -105,6 +128,46 @@ class MisReportInteractive(models.AbstractModel):
             for row in report_data["body"]
             if self._row_coordinates(row)[:2] == (kpi.id, True)
         ]
+
+    @api.model
+    def action_send_by_mail(self, instance_id):
+        """Render the current report as PDF and open the mail composer with it
+        attached, so the user only has to choose recipients."""
+        instance = self._get_owned_temporary_instance(instance_id)
+        if not instance.period_ids:
+            raise UserError(_("Generate the report before sending it."))
+        report = self.env.ref("mis_builder.qweb_pdf_export").with_context(
+            landscape=instance.landscape_pdf
+        )
+        pdf, _format = report._render_qweb_pdf(
+            report, [instance.id], data={"dummy": True}
+        )
+        name = instance.report_id.name
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": f"{name}.pdf",
+                "raw": pdf,
+                "mimetype": "application/pdf",
+                "res_model": "mis.report.instance",
+                "res_id": instance.id,
+            }
+        )
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Send report by email"),
+            "res_model": "mail.compose.message",
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "target": "new",
+            "context": {
+                "default_composition_mode": "comment",
+                "default_model": "mis.report.instance",
+                "default_res_ids": [instance.id],
+                "default_subject": name,
+                "default_attachment_ids": [Command.set(attachment.ids)],
+                "default_email_layout_xmlid": "mail.mail_notification_light",
+            },
+        }
 
     def _get_company_ids(self):
         return sorted(self.env.companies.ids)
@@ -150,27 +213,32 @@ class MisReportInteractive(models.AbstractModel):
         return any(cell.get("val") not in (None, 0) for cell in row["cells"])
 
     @api.model
-    def _hide_zero_rows(self, body):
-        """Drop rows without amounts, but keep a heading row when one of the
-        rows nested under it (deeper indentation) still has an amount."""
-        keep = []
+    def _add_hierarchy_metadata(self, body):
+        """Describe the heading/line tree that MIS Builder encodes as indentation.
+
+        Each row gets ``index`` (its position), ``level``, ``parent_index``
+        (``None`` for top rows), ``has_children`` and ``is_zero``. The client
+        uses them to fold branches, hide empty lines, search and sort without
+        asking the server again.
+        """
+        stack = []  # (level, index) of the open ancestors
         for index, row in enumerate(body):
-            if self._row_has_value(row):
-                keep.append(row)
-                continue
             level = self._row_level(row)
-            for child in body[index + 1 :]:
-                if self._row_level(child) <= level and (
-                    not self._row_has_value(child) or not child["cells"]
-                ):
-                    # Same/higher level sibling: this heading's block ended.
-                    break
-                if self._row_level(child) <= level:
-                    break
-                if self._row_has_value(child):
-                    keep.append(row)
-                    break
-        return keep
+            while stack and stack[-1][0] >= level:
+                stack.pop()
+            parent_index = stack[-1][1] if stack else None
+            row.update(
+                {
+                    "index": index,
+                    "level": level,
+                    "parent_index": parent_index,
+                    "has_children": False,
+                    "is_zero": not self._row_has_value(row),
+                }
+            )
+            if parent_index is not None:
+                body[parent_index]["has_children"] = True
+            stack.append((level, index))
 
     def _row_coordinates(self, row):
         cell_id = next(
@@ -182,25 +250,41 @@ class MisReportInteractive(models.AbstractModel):
         kpi_id, account_id, _period_id, _subkpi_id = cell_id.split("#")
         return int(kpi_id), bool(account_id)
 
+    @api.model
+    def _get_period_shift(self, options):
+        """Number of periods to move back (negative) or forward (positive)."""
+        try:
+            return max(-120, min(120, int(options.get("period_shift") or 0)))
+        except (TypeError, ValueError):
+            return 0
+
     def _get_dates(self, options, period_type):
+        shift = self._get_period_shift(options)
         reference_date = fields.Date.to_date(
             options.get("date_to") or fields.Date.context_today(self)
         )
         if period_type == "custom" and options.get("date_from"):
             date_from = fields.Date.to_date(options["date_from"])
             date_to = reference_date
+            if shift:
+                # Move the whole custom range by its own length.
+                span = timedelta(days=(date_to - date_from).days + 1) * shift
+                date_from += span
+                date_to += span
         elif period_type == "month":
-            date_from = reference_date.replace(day=1)
+            date_from = (reference_date + relativedelta(months=shift)).replace(day=1)
             date_to = date_from + relativedelta(months=1, days=-1)
         elif period_type == "quarter":
+            reference_date += relativedelta(months=3 * shift)
             quarter_month = ((reference_date.month - 1) // 3) * 3 + 1
             date_from = reference_date.replace(month=quarter_month, day=1)
             date_to = date_from + relativedelta(months=3, days=-1)
         elif period_type == "closing":
-            date_from = reference_date
-            date_to = reference_date
+            date_from = date_to = reference_date + timedelta(days=shift)
         else:
-            fiscal_year = self.env.company.compute_fiscalyear_dates(reference_date)
+            fiscal_year = self.env.company.compute_fiscalyear_dates(
+                reference_date + relativedelta(years=shift)
+            )
             date_from = fiscal_year["date_from"]
             date_to = fiscal_year["date_to"]
         if date_from > date_to:
@@ -239,8 +323,8 @@ class MisReportInteractive(models.AbstractModel):
     def _configure_instance(self, instance, options):
         date_from = fields.Date.to_date(options["date_from"])
         date_to = fields.Date.to_date(options["date_to"])
-        comparison_dates = self._get_comparison_dates(
-            date_from, date_to, options["comparison"]
+        comparison_ranges = self._get_comparison_dates(
+            date_from, date_to, options["comparison"], options["comparison_periods"]
         )
         companies = self.env["res.company"].browse(options["company_ids"])
         analytic_domain = Domain([])
@@ -272,15 +356,23 @@ class MisReportInteractive(models.AbstractModel):
         current_period = self._create_actual_period(
             instance, _("Período actual"), date_from, date_to, 10
         )
-        if comparison_dates:
-            comparison_period = self._create_actual_period(
+        comparison_periods = [
+            self._create_actual_period(
                 instance,
-                _("Comparación"),
-                comparison_dates[0],
-                comparison_dates[1],
-                20,
+                (
+                    _("Comparación")
+                    if len(comparison_ranges) == 1
+                    else _("Comparación %s", number)
+                ),
+                range_from,
+                range_to,
+                20 + number,
             )
-            self._create_variance_periods(instance, current_period, comparison_period)
+            for number, (range_from, range_to) in enumerate(comparison_ranges, 1)
+        ]
+        if comparison_periods:
+            # Variation columns always compare against the nearest comparison.
+            self._create_variance_periods(instance, current_period, comparison_periods[0])
 
     def _get_report_currency(self, companies):
         """MIS Builder needs an explicit currency to mix company currencies."""
@@ -322,7 +414,7 @@ class MisReportInteractive(models.AbstractModel):
                 "report_instance_id": instance.id,
                 "mode": "none",
                 "source": "sumcol",
-                "sequence": 30,
+                "sequence": 100,
                 "source_sumcol_ids": [
                     Command.create({"period_to_sum_id": current.id, "sign": "+"}),
                     Command.create({"period_to_sum_id": comparison.id, "sign": "-"}),
@@ -335,23 +427,50 @@ class MisReportInteractive(models.AbstractModel):
                 "report_instance_id": instance.id,
                 "mode": "none",
                 "source": "cmpcol",
-                "sequence": 40,
+                "sequence": 110,
                 "source_cmpcol_to_id": current.id,
                 "source_cmpcol_from_id": comparison.id,
             }
         )
 
-    def _get_comparison_dates(self, date_from, date_to, comparison):
-        if comparison == "previous_period":
-            comparison_to = date_from - timedelta(days=1)
-            comparison_from = comparison_to - (date_to - date_from)
-            return comparison_from, comparison_to
-        if comparison == "previous_year":
-            return (
-                date_from - relativedelta(years=1),
-                date_to - relativedelta(years=1),
+    @api.model
+    def _get_comparison_count(self, options):
+        try:
+            return max(1, min(12, int(options.get("comparison_periods") or 1)))
+        except (TypeError, ValueError):
+            return 1
+
+    def _get_comparison_dates(self, date_from, date_to, comparison, count=1):
+        """Date ranges to compare with, nearest first.
+
+        Whole calendar months (month, quarter, year...) move by calendar months,
+        so the previous quarter of Apr-Jun is Jan-Mar. Any other range moves
+        back by its own length in days.
+        """
+        ranges = []
+        full_months = None
+        if date_from.day == 1 and (date_to + timedelta(days=1)).day == 1:
+            full_months = (
+                (date_to.year - date_from.year) * 12
+                + date_to.month
+                - date_from.month
+                + 1
             )
-        return None
+        length = (date_to - date_from).days + 1
+        for number in range(1, count + 1):
+            if comparison == "previous_year":
+                range_from = date_from - relativedelta(years=number)
+                range_to = date_to - relativedelta(years=number)
+            elif comparison == "previous_period" and full_months:
+                range_from = date_from - relativedelta(months=full_months * number)
+                range_to = range_from + relativedelta(months=full_months, days=-1)
+            elif comparison == "previous_period":
+                range_to = date_from - timedelta(days=length * (number - 1) + 1)
+                range_from = range_to - timedelta(days=length - 1)
+            else:
+                break
+            ranges.append((range_from, range_to))
+        return ranges
 
 
 class MisReportInstance(models.Model):

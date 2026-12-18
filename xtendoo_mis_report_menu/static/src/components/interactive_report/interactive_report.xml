@@ -3,7 +3,7 @@
     <t t-name="xtendoo_mis_report_menu.InteractiveMisReport">
         <div class="o_action h-100 d-flex flex-column overflow-hidden o_xt_mis_report bg-view">
             <div class="o_control_panel border-bottom p-2">
-                <div class="d-flex flex-nowrap align-items-center gap-1 overflow-auto">
+                <div class="d-flex flex-wrap align-items-center gap-1">
                     <button
             t-if="state.generated"
             class="btn btn-secondary btn-sm text-nowrap"
@@ -11,6 +11,14 @@
             t-on-click="() => this.executeInstanceAction('print_pdf')"
           >
                         <i class="fa fa-file-pdf-o" /> PDF
+                    </button>
+                    <button
+            t-if="state.generated"
+            class="btn btn-secondary btn-sm text-nowrap o_xt_send_mail"
+            title="Enviar el informe en PDF por correo"
+            t-on-click="sendByMail"
+          >
+                        <i class="fa fa-envelope-o" /> Enviar
                     </button>
                     <button
             t-if="state.generated"
@@ -41,6 +49,28 @@
               />
                     </select>
                     </label>
+                    <div class="btn-group btn-group-sm o_xt_period_nav" role="group">
+                        <button
+              class="btn btn-secondary o_xt_period_prev"
+              type="button"
+              title="Periodo anterior"
+              aria-label="Periodo anterior"
+              t-att-disabled="state.loading"
+              t-on-click="() => this.shiftPeriod(-1)"
+            >
+                            <i class="fa fa-caret-left" />
+                        </button>
+                        <button
+              class="btn btn-secondary o_xt_period_next"
+              type="button"
+              title="Periodo siguiente"
+              aria-label="Periodo siguiente"
+              t-att-disabled="state.loading"
+              t-on-click="() => this.shiftPeriod(1)"
+            >
+                            <i class="fa fa-caret-right" />
+                        </button>
+                    </div>
                     <label class="mb-0">
                     <span class="visually-hidden">Periodo</span>
                     <select
@@ -73,6 +103,7 @@
               >Fecha de cierre</option>
                     </select>
                     </label>
+                    <t t-if="state.options.period_type === 'custom'">
                     <label class="mb-0">
                     <span class="visually-hidden">Desde</span>
                     <input
@@ -99,6 +130,12 @@
               t-on-change="updateOption"
             />
                     </label>
+                    </t>
+                    <span
+            t-else=""
+            class="o_xt_period_label text-nowrap fw-bold px-1"
+            t-out="periodLabel"
+          />
                     <label class="mb-0">
                     <span class="visually-hidden">Comparar con</span>
                     <select
@@ -124,6 +161,25 @@
                     </select>
                     </label>
                     <label
+            t-if="state.options.comparison !== 'none'"
+            class="mb-0"
+          >
+                    <span class="visually-hidden">Número de periodos a comparar</span>
+                    <input
+              class="form-control form-control-sm o_xt_comparison_periods"
+              style="width: 4.5rem"
+              type="number"
+              min="1"
+              max="12"
+              name="comparison_periods"
+              aria-label="Número de periodos a comparar"
+              title="Número de periodos a comparar"
+              t-att-value="state.options.comparison_periods"
+              t-att-disabled="state.loading"
+              t-on-change="updateOption"
+            />
+                    </label>
+                    <label
             class="form-check form-switch mb-0 ms-2 text-nowrap"
             title="Ocultar las líneas sin importe"
           >
@@ -137,6 +193,80 @@
             />
                         <span class="form-check-label">Ocultar ceros</span>
                     </label>
+                    <Dropdown
+            t-if="(state.options.journals || []).length"
+            menuClass="'o_xt_journal_menu'"
+          >
+                        <button
+              class="btn btn-secondary btn-sm text-nowrap o_xt_journal_toggle"
+              type="button"
+              t-att-disabled="state.loading"
+            >
+                            <i class="fa fa-book" /> <t t-out="journalLabel" />
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem
+                class="{'selected': !(state.options.journal_ids || []).length}"
+                closingMode="'none'"
+                onSelected="() => this.clearJournals()"
+              >
+                                <span class="fw-bold">Todos los diarios</span>
+                            </DropdownItem>
+                            <t
+                t-foreach="journalGroups"
+                t-as="group"
+                t-key="group.id"
+              >
+                                <div
+                  t-if="journalGroups.length > 1"
+                  class="dropdown-header"
+                  t-out="group.name"
+                />
+                                <DropdownItem
+                  t-foreach="group.journals"
+                  t-as="journal"
+                  t-key="journal.id"
+                  class="{'selected': isJournalSelected(journal.id), 'o_xt_journal_item': true}"
+                  closingMode="'none'"
+                  onSelected="() => this.toggleJournal(journal.id)"
+                >
+                                    <i
+                    t-att-class="isJournalSelected(journal.id) ? 'fa fa-check-square-o' : 'fa fa-square-o'"
+                  />
+                                    <span class="ms-1" t-out="journal.name" />
+                                </DropdownItem>
+                            </t>
+                        </t>
+                    </Dropdown>
+                    <input
+            t-if="state.generated"
+            class="form-control form-control-sm w-auto o_xt_search"
+            type="search"
+            placeholder="Buscar línea"
+            aria-label="Buscar línea"
+            t-att-value="state.search"
+            t-on-input="updateSearch"
+          />
+                    <div
+            t-if="state.generated and hasFoldableRows"
+            class="btn-group btn-group-sm"
+            role="group"
+          >
+                        <button
+              class="btn btn-secondary o_xt_unfold_all"
+              type="button"
+              title="Expandir todo"
+              aria-label="Expandir todo"
+              t-on-click="unfoldAll"
+            ><i class="fa fa-expand" /></button>
+                        <button
+              class="btn btn-secondary o_xt_fold_all"
+              type="button"
+              title="Contraer todo"
+              aria-label="Contraer todo"
+              t-on-click="foldAll"
+            ><i class="fa fa-compress" /></button>
+                    </div>
                     <button
             class="btn btn-secondary btn-sm text-nowrap"
             title="Opciones del informe"
@@ -180,9 +310,13 @@
                 t-as="column"
                 t-key="column_index"
                 t-att-colspan="column.colspan"
-                class="text-end align-bottom"
+                class="text-end align-bottom o_xt_sortable"
+                t-on-click="() => this.sortBy(header, column_index)"
               >
-                                    <span t-out="column.label" />
+                                    <i
+                  t-if="sortIcon(header, column_index)"
+                  t-att-class="sortIcon(header, column_index)"
+                /> <span t-out="column.label" />
                                     <small
                   t-if="column.description"
                   class="d-block fw-normal"
@@ -194,14 +328,24 @@
                         </thead>
                         <tbody>
                             <t
-              t-foreach="state.report.body"
+              t-foreach="visibleRows"
               t-as="row"
-              t-key="row_index"
+              t-key="row.index"
             >
                                 <tr>
                                     <td t-att-style="row.style">
                                         <button
-                    t-if="row.expandable"
+                    t-if="row.has_children"
+                    class="btn btn-link btn-sm p-0 me-1 o_xt_fold"
+                    t-on-click="() => this.toggleFold(row)"
+                    t-att-title="isFolded(row) ? 'Expandir' : 'Contraer'"
+                  >
+                                            <i
+                      t-att-class="isFolded(row) ? 'fa fa-caret-right' : 'fa fa-caret-down'"
+                    />
+                                        </button>
+                                        <button
+                    t-elif="row.expandable"
                     class="btn btn-link btn-sm p-0 me-1"
                     t-on-click="() => this.toggleDetails(row)"
                     t-att-title="state.expanded[row.id] ? 'Contraer cuentas' : 'Desplegar cuentas'"
@@ -210,7 +354,11 @@
                       t-att-class="state.expanded[row.id] ? 'fa fa-caret-down' : 'fa fa-caret-right'"
                     />
                                         </button>
-                                        <span t-out="row.label" />
+                                        <span
+                    class="o_xt_label"
+                    t-att-title="row.label"
+                    t-out="row.label"
+                  />
                                         <small
                     t-if="row.description"
                     class="d-block"
@@ -332,39 +480,6 @@
               for="mis_target_all"
             >Todos los asientos</label>
                     </div>
-                </div>
-                <div>
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <div class="fw-bold">Diarios</div>
-                        <button
-              t-if="state.journal_ids.length"
-              class="btn btn-link btn-sm p-0"
-              t-on-click="clearJournals"
-            >Seleccionar todos</button>
-                    </div>
-                    <div class="border rounded p-2">
-                        <div
-              t-if="!(props.options.journals || []).length"
-              class="text-muted"
-            >No hay diarios disponibles.</div>
-                        <label
-              t-foreach="props.options.journals || []"
-              t-as="journal"
-              t-key="journal.id"
-              class="form-check mb-1"
-            >
-                            <input
-                class="form-check-input"
-                type="checkbox"
-                t-att-checked="state.journal_ids.includes(journal.id)"
-                t-on-change="() => this.toggleJournal(journal.id)"
-              />
-                            <span class="form-check-label" t-out="journal.name" />
-                        </label>
-                    </div>
-                    <div
-            class="text-muted small mt-1"
-          >Sin selección se incluyen todos los diarios.</div>
                 </div>
                 <div class="form-check">
                     <input

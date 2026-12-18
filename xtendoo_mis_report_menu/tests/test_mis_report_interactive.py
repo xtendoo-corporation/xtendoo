@@ -105,6 +105,57 @@ class TestMisReportInteractive(TransactionCase):
             (closing["date_from"], closing["date_to"]), ("2026-05-12", "2026-05-12")
         )
 
+    def test_period_shift_moves_each_period_type(self):
+        def dates(**values):
+            options = self.service.get_options(self._options(**values))
+            return options["date_from"], options["date_to"]
+
+        self.assertEqual(
+            dates(period_type="month", date_to="2026-03-15", period_shift=-1),
+            ("2026-02-01", "2026-02-28"),
+        )
+        self.assertEqual(
+            dates(period_type="month", date_to="2026-12-15", period_shift=1),
+            ("2027-01-01", "2027-01-31"),
+        )
+        self.assertEqual(
+            dates(period_type="quarter", date_to="2026-02-15", period_shift=-1),
+            ("2025-10-01", "2025-12-31"),
+        )
+        self.assertEqual(
+            dates(period_type="year", date_to="2026-06-30", period_shift=-1),
+            ("2025-01-01", "2025-12-31"),
+        )
+        self.assertEqual(
+            dates(period_type="closing", date_to="2026-05-12", period_shift=1),
+            ("2026-05-13", "2026-05-13"),
+        )
+        self.assertEqual(
+            dates(
+                period_type="custom",
+                date_from="2026-01-01",
+                date_to="2026-01-31",
+                period_shift=1,
+            ),
+            ("2026-02-01", "2026-03-03"),
+        )
+
+    def test_period_shift_is_not_persisted_and_ignores_garbage(self):
+        options = self.service.get_options(
+            self._options(period_type="year", period_shift="abc")
+        )
+        self.assertNotIn("period_shift", options)
+        self.assertEqual(options["date_from"], "2026-01-01")
+
+    def test_period_type_without_dates_starts_from_today(self):
+        with patch("odoo.fields.Date.context_today", return_value=date(2026, 7, 25)):
+            options = self.service.get_options(
+                {"period_type": "month", "date_from": False, "date_to": False}
+            )
+        self.assertEqual(
+            (options["date_from"], options["date_to"]), ("2026-07-01", "2026-07-31")
+        )
+
     def test_get_report_data_reuses_temporary_instance(self):
         result = self.service.get_report_data(self._options())
         instance = self.env["mis.report.instance"].browse(
@@ -235,6 +286,60 @@ class TestMisReportInteractive(TransactionCase):
         self.assertEqual(instance.period_ids[1].manual_date_from, date(2025, 1, 1))
         self.assertEqual(instance.period_ids[1].manual_date_to, date(2025, 12, 31))
 
+    def test_multiple_comparison_periods(self):
+        result = self.service.get_report_data(
+            self._options(comparison="previous_year", comparison_periods=2)
+        )
+        instance = self.env["mis.report.instance"].browse(
+            result["options"]["instance_id"]
+        )
+
+        self.assertEqual(result["options"]["comparison_periods"], 2)
+        self.assertEqual(
+            instance.period_ids.mapped("name"),
+            [
+                "Período actual",
+                "Comparación 1",
+                "Comparación 2",
+                "Variación",
+                "Variación %",
+            ],
+        )
+        self.assertEqual(instance.period_ids[2].manual_date_from, date(2024, 1, 1))
+        # Variation is computed against the nearest comparison.
+        self.assertEqual(
+            instance.period_ids[3].source_sumcol_ids.mapped("period_to_sum_id"),
+            instance.period_ids[0] | instance.period_ids[1],
+        )
+
+    def test_previous_period_comparisons_are_chained(self):
+        ranges = self.service._get_comparison_dates(
+            date(2026, 4, 1), date(2026, 6, 30), "previous_period", 2
+        )
+        self.assertEqual(
+            ranges,
+            [
+                (date(2026, 1, 1), date(2026, 3, 31)),
+                (date(2025, 10, 1), date(2025, 12, 31)),
+            ],
+        )
+        self.assertEqual(
+            self.service._get_comparison_dates(
+                date(2026, 3, 10), date(2026, 3, 19), "previous_period", 2
+            ),
+            [
+                (date(2026, 2, 28), date(2026, 3, 9)),
+                (date(2026, 2, 18), date(2026, 2, 27)),
+            ],
+        )
+
+    def test_comparison_count_is_clamped(self):
+        for raw, expected in ((0, 1), (None, 1), ("x", 1), (99, 12), ("3", 3)):
+            options = self.service.get_options(
+                self._options(comparison="previous_year", comparison_periods=raw)
+            )
+            self.assertEqual(options["comparison_periods"], expected)
+
     def test_reused_instance_removes_comparison_periods(self):
         result = self.service.get_report_data(self._options(comparison="previous_year"))
         instance = self.env["mis.report.instance"].browse(
@@ -294,7 +399,7 @@ class TestMisReportInteractive(TransactionCase):
         with self.assertRaises(AccessError):
             self.service.get_report_data(self._options(instance_id=instance.id))
 
-    def test_hide_zero_keeps_headings_with_amounts_and_drops_empty_rows(self):
+    def test_hierarchy_metadata_describes_tree_and_zero_rows(self):
         def row(label, val, indent=0):
             return {
                 "label": label,
@@ -303,21 +408,91 @@ class TestMisReportInteractive(TransactionCase):
             }
 
         body = [
-            row("A) Con importe", 10),
+            row("A) Título", None),
             row("I. Vacía", None, 1),
-            row("II. Cero", 0, 1),
-            row("B) Título", None),
-            row("1. Hija con importe", 5, 1),
-            row("C) Título vacío", None),
-            row("1. Hija vacía", None, 1),
+            row("II. Con importe", 5, 1),
+            row("1. Detalle", 0, 2),
+            row("B) Otro título", None),
         ]
-        labels = [r["label"] for r in self.service._hide_zero_rows(body)]
+        self.service._add_hierarchy_metadata(body)
+
+        self.assertEqual([r["index"] for r in body], [0, 1, 2, 3, 4])
+        self.assertEqual([r["level"] for r in body], [0, 1, 1, 2, 0])
         self.assertEqual(
-            labels, ["A) Con importe", "B) Título", "1. Hija con importe"]
+            [r["parent_index"] for r in body], [None, 0, 0, 2, None]
+        )
+        self.assertEqual(
+            [r["has_children"] for r in body], [True, False, True, False, False]
+        )
+        self.assertEqual(
+            [r["is_zero"] for r in body], [True, True, False, True, True]
         )
 
-    def test_hide_zero_is_optional(self):
+    def test_report_data_includes_hierarchy_and_keeps_all_rows_with_hide_zero(self):
         shown = self.service.get_report_data(self._options(hide_zero=False))
         hidden = self.service.get_report_data(self._options(hide_zero=True))
-        self.assertLessEqual(len(hidden["report"]["body"]), len(shown["report"]["body"]))
+
+        # Hiding empty lines is done in the browser: the server sends every row.
+        self.assertEqual(len(hidden["report"]["body"]), len(shown["report"]["body"]))
+        self.assertTrue(hidden["options"]["hide_zero"])
+        self.assertTrue(
+            all(
+                {"index", "level", "parent_index", "has_children", "is_zero"} <= set(r)
+                for r in hidden["report"]["body"]
+            )
+        )
+
+    def test_reports_with_alternative_sources_are_not_offered(self):
+        other = self.env["mis.report"].create({"name": "Forecast report"})
+        with patch.object(
+            type(self.service), "_get_unsupported_reports", return_value=other
+        ):
+            options = self.service.get_options()
+            with self.assertRaises(AccessError):
+                self.service.get_options({"report_id": other.id})
+
+        ids = [report["id"] for report in options["reports"]]
+        self.assertIn(self.report.id, ids)
+        self.assertNotIn(other.id, ids)
+
+    def test_journals_carry_their_company_name(self):
+        options = self.service.get_options()
+
+        self.assertTrue(options["journals"])
+        self.assertTrue(all(journal["company_name"] for journal in options["journals"]))
+
+    def test_send_by_mail_opens_composer_with_pdf_attached(self):
+        result = self.service.get_report_data(self._options())
+        instance_id = result["options"]["instance_id"]
+
+        action = self.service.action_send_by_mail(instance_id)
+
+        self.assertEqual(action["res_model"], "mail.compose.message")
+        self.assertEqual(action["target"], "new")
+        context = action["context"]
+        self.assertEqual(context["default_subject"], self.report.name)
+        self.assertEqual(context["default_res_ids"], [instance_id])
+        attachment = self.env["ir.attachment"].browse(
+            context["default_attachment_ids"][0][2]
+        )
+        self.assertEqual(attachment.mimetype, "application/pdf")
+        self.assertEqual(attachment.name, f"{self.report.name}.pdf")
+        self.assertTrue(attachment.raw)
+
+    def test_send_by_mail_rejects_foreign_instance(self):
+        instance = (
+            self.env["mis.report.instance"]
+            .sudo()
+            .create(
+                {
+                    "name": "Other session",
+                    "report_id": self.report.id,
+                    "temporary": True,
+                    "interactive_owner_id": self.env.ref("base.user_admin").id,
+                }
+            )
+        )
+
+        with self.assertRaises(AccessError):
+            self.service.action_send_by_mail(instance.id)
 
