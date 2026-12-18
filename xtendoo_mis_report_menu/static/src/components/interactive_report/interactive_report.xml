@@ -370,7 +370,7 @@
                   t-as="cell"
                   t-key="cell_index"
                   class="text-end text-nowrap"
-                  t-att-class="{o_xt_negative: cell.val &lt; 0}"
+                  t-att-class="{o_xt_negative: cell.val &lt; 0, o_xt_zero: cell.val === 0}"
                   t-att-style="cell.style"
                   t-att-title="cell.val_c"
                 >
@@ -407,7 +407,7 @@
                     t-as="cell"
                     t-key="cell_index"
                     class="text-end text-nowrap"
-                    t-att-class="{o_xt_negative: cell.val &lt; 0}"
+                    t-att-class="{o_xt_negative: cell.val &lt; 0, o_xt_zero: cell.val === 0}"
                     t-att-style="cell.style"
                     t-att-title="cell.val_c"
                   >
