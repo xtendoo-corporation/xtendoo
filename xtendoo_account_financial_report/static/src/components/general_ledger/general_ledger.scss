@@ -1,0 +1,98 @@
+// Interactive general ledger: one bordered card with a single table.
+.o_xt_gl {
+    .o_xt_gl_card {
+        border: 1px solid #dee2e6;
+        border-radius: 0.25rem;
+        padding: 1.25rem 1.5rem;
+        font-size: 0.8rem;
+        min-width: 800px;
+    }
+
+    .o_xt_gl_title {
+        font-size: 1.1rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .o_xt_gl_table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+
+        th, td {
+            padding: 0.25rem 0.75rem;
+        }
+
+        thead th {
+            position: sticky;
+            top: -1rem;
+            z-index: 2;
+            background: #fff;
+            text-align: center;
+            font-weight: 700;
+            color: #495057;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        tbody td {
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: middle;
+        }
+    }
+
+    .o_xt_gl_col_date { width: 7.5rem; }
+    .o_xt_gl_col_label { width: 28%; }
+    .o_xt_gl_table th:nth-child(2) { width: 11rem; }
+    .o_xt_gl_table th:nth-child(3) { width: 5rem; }
+    .o_xt_gl_table th:nth-child(4) { width: 16%; }
+    .o_xt_gl_table th.o_xt_gl_num { width: 8.5rem; }
+
+    .o_xt_gl_num {
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .o_xt_gl_negative { color: #b02a37; }
+
+    .o_xt_gl_ellipsis {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .o_xt_gl_account {
+        cursor: pointer;
+        background: #dee2e6;
+        color: #495057;
+        font-weight: 600;
+
+        td { border-bottom: 0; }
+        &:hover td { filter: brightness(0.97); }
+    }
+
+    .o_xt_gl_caret { width: 1rem; color: #6b7785; }
+
+    .o_xt_gl_initial td {
+        color: #6c757d;
+        font-style: italic;
+    }
+
+    .o_xt_gl_line:hover td { background: #f8f9fa; }
+
+    .o_xt_gl_move { color: #017e84; }
+
+    .o_xt_gl_total td {
+        font-weight: 700;
+        border-top: 2px solid #ced4da;
+        border-bottom: 0;
+    }
+
+    .o_xt_gl_empty td, .o_xt_gl_loading td, .o_xt_gl_more td {
+        text-align: center;
+        color: #6c757d;
+    }
+
+    .o_xt_gl_search { min-width: 11rem; }
+}
+
+.o_xt_gl_journal_menu { max-height: 60vh; overflow-y: auto; }

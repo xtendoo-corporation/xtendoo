@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="xtendoo_account_financial_report.GeneralLedger">
+        <div class="o_action h-100 d-flex flex-column overflow-hidden o_xt_gl bg-view">
+            <div class="o_control_panel border-bottom p-2">
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <button class="btn btn-secondary btn-sm text-nowrap o_xt_gl_pdf" t-on-click="() => this.exportReport('pdf')">
+                        <i class="fa fa-file-pdf-o" /> PDF
+                    </button>
+                    <button class="btn btn-secondary btn-sm text-nowrap o_xt_gl_xlsx" t-on-click="() => this.exportReport('xlsx')">
+                        <i class="fa fa-download" /> XLSX
+                    </button>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-secondary o_xt_gl_prev" title="Periodo anterior" aria-label="Periodo anterior"
+                            t-att-disabled="state.options.period_type === 'custom'" t-on-click="() => this.shiftPeriod(-1)">
+                            <i class="fa fa-chevron-left" />
+                        </button>
+                        <button class="btn btn-secondary o_xt_gl_next" title="Periodo siguiente" aria-label="Periodo siguiente"
+                            t-att-disabled="state.options.period_type === 'custom'" t-on-click="() => this.shiftPeriod(1)">
+                            <i class="fa fa-chevron-right" />
+                        </button>
+                    </div>
+                    <select class="form-select form-select-sm w-auto o_xt_gl_period" aria-label="Periodo"
+                        t-on-change="onPeriodTypeChange">
+                        <option value="year" t-att-selected="state.options.period_type === 'year'">Ejercicio</option>
+                        <option value="quarter" t-att-selected="state.options.period_type === 'quarter'">Trimestre</option>
+                        <option value="month" t-att-selected="state.options.period_type === 'month'">Mes</option>
+                        <option value="custom" t-att-selected="state.options.period_type === 'custom'">Personalizado</option>
+                    </select>
+                    <t t-if="state.options.period_type === 'custom'">
+                        <input type="date" name="date_from" class="form-control form-control-sm w-auto o_xt_gl_date"
+                            t-att-value="state.options.date_from" t-on-change="onDateChange" />
+                        <input type="date" name="date_to" class="form-control form-control-sm w-auto o_xt_gl_date"
+                            t-att-value="state.options.date_to" t-on-change="onDateChange" />
+                    </t>
+                    <span t-else="" class="o_xt_gl_period_label text-nowrap px-1" t-out="periodLabel" />
+                    <select class="form-select form-select-sm w-auto o_xt_gl_target" aria-label="Asientos" t-on-change="onTargetMoveChange">
+                        <option value="posted" t-att-selected="state.options.target_move === 'posted'">Asientos confirmados</option>
+                        <option value="all" t-att-selected="state.options.target_move === 'all'">Todos los asientos</option>
+                    </select>
+                    <Dropdown menuClass="'o_xt_gl_journal_menu'">
+                        <button class="btn btn-secondary btn-sm text-nowrap o_xt_gl_journal_toggle">
+                            <i class="fa fa-book" /> <t t-out="journalLabel" />
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem onSelected="() => this.clearJournals()">Todos los diarios</DropdownItem>
+                            <t t-foreach="journalGroups" t-as="group" t-key="group.company">
+                                <div t-if="journalGroups.length > 1" class="dropdown-header" t-out="group.company" />
+                                <DropdownItem t-foreach="group.journals" t-as="journal" t-key="journal.id"
+                                    closingMode="'none'" class="'o_xt_gl_journal_item'"
+                                    onSelected="() => this.toggleJournal(journal.id)">
+                                    <i t-attf-class="fa {{ isJournalSelected(journal.id) ? 'fa-check-square-o' : 'fa-square-o' }} me-1" />
+                                    <t t-out="journal.name" />
+                                </DropdownItem>
+                            </t>
+                        </t>
+                    </Dropdown>
+                    <div class="form-check form-switch mb-0 ms-1">
+                        <input type="checkbox" class="form-check-input o_xt_gl_hide_zero" id="xt_gl_hide_zero"
+                            t-att-checked="state.options.hide_zero" t-on-change="toggleHideZero" />
+                        <label class="form-check-label text-nowrap" for="xt_gl_hide_zero">Ocultar saldo 0</label>
+                    </div>
+                    <input type="search" class="form-control form-control-sm w-auto o_xt_gl_search"
+                        placeholder="Buscar cuenta…" t-att-value="state.search" t-on-input="onSearchInput" />
+                    <button class="btn btn-link btn-sm o_xt_gl_expand" t-on-click="expandAll">Expandir todo</button>
+                    <button class="btn btn-link btn-sm o_xt_gl_collapse" t-on-click="collapseAll">Contraer todo</button>
+                </div>
+            </div>
+            <div class="o_xt_gl_body flex-grow-1 overflow-auto p-3">
+                <div class="o_xt_gl_card">
+                    <div class="o_xt_gl_title">
+                        <span class="fw-bold">Libro mayor</span>
+                        <span class="text-muted ms-2" t-out="periodLabel" />
+                        <span class="text-muted ms-2">· importes en <t t-out="state.options.currency" /></span>
+                        <span t-if="state.loading" class="ms-2 text-muted"><i class="fa fa-circle-o-notch fa-spin" /></span>
+                    </div>
+                    <table class="o_xt_gl_table">
+                        <thead>
+                            <tr>
+                                <th class="o_xt_gl_col_date">Fecha</th>
+                                <th>Asiento</th>
+                                <th>Diario</th>
+                                <th>Empresa</th>
+                                <th class="o_xt_gl_col_label">Etiqueta</th>
+                                <th class="o_xt_gl_num">Debe</th>
+                                <th class="o_xt_gl_num">Haber</th>
+                                <th class="o_xt_gl_num">Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-if="!state.accounts.length and !state.loading" class="o_xt_gl_empty">
+                                <td colspan="8">No hay movimientos en el periodo seleccionado.</td>
+                            </tr>
+                            <t t-foreach="state.accounts" t-as="account" t-key="account.id">
+                                <tr class="o_xt_gl_account" t-att-data-account-id="account.id" t-on-click="() => this.toggleAccount(account)">
+                                    <td colspan="5">
+                                        <i t-attf-class="fa {{ isOpen(account.id) ? 'fa-caret-down' : 'fa-caret-right' }} o_xt_gl_caret" />
+                                        <span class="fw-bold" t-out="account.code" /> <span t-out="account.name" />
+                                    </td>
+                                    <td class="o_xt_gl_num" t-out="formatAmount(account.debit)" />
+                                    <td class="o_xt_gl_num" t-out="formatAmount(account.credit)" />
+                                    <td t-attf-class="o_xt_gl_num {{ amountClass(account.balance) }}" t-out="formatAmount(account.balance)" />
+                                </tr>
+                                <t t-if="isOpen(account.id)">
+                                    <tr class="o_xt_gl_initial">
+                                        <td colspan="7">Saldo inicial</td>
+                                        <td t-attf-class="o_xt_gl_num {{ amountClass(account.initial) }}" t-out="formatAmount(account.initial)" />
+                                    </tr>
+                                    <tr t-foreach="state.open[account.id].lines" t-as="line" t-key="line.id" class="o_xt_gl_line">
+                                        <td class="o_xt_gl_col_date text-nowrap" t-out="formatDate(line.date)" />
+                                        <td class="text-nowrap">
+                                            <a href="#" class="o_xt_gl_move" t-on-click.prevent="() => this.openMove(line)" t-out="line.move_name" />
+                                        </td>
+                                        <td t-out="line.journal" />
+                                        <td class="o_xt_gl_ellipsis" t-att-title="line.partner" t-out="line.partner" />
+                                        <td class="o_xt_gl_ellipsis" t-att-title="line.label" t-out="line.label || line.ref" />
+                                        <td class="o_xt_gl_num" t-out="line.debit ? formatAmount(line.debit) : ''" />
+                                        <td class="o_xt_gl_num" t-out="line.credit ? formatAmount(line.credit) : ''" />
+                                        <td t-attf-class="o_xt_gl_num {{ amountClass(line.balance) }}" t-out="formatAmount(line.balance)" />
+                                    </tr>
+                                    <tr t-if="state.open[account.id].loading" class="o_xt_gl_loading">
+                                        <td colspan="8"><i class="fa fa-circle-o-notch fa-spin" /> Cargando…</td>
+                                    </tr>
+                                    <tr t-if="state.open[account.id].hasMore and !state.open[account.id].loading" class="o_xt_gl_more">
+                                        <td colspan="8">
+                                            <button class="btn btn-link btn-sm o_xt_gl_load_more" t-on-click="() => this.loadMore(account)">Cargar más apuntes</button>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </t>
+                            <tr t-if="state.accounts.length" class="o_xt_gl_total">
+                                <td colspan="5">Total</td>
+                                <td class="o_xt_gl_num" t-out="formatAmount(state.totals.debit)" />
+                                <td class="o_xt_gl_num" t-out="formatAmount(state.totals.credit)" />
+                                <td t-attf-class="o_xt_gl_num {{ amountClass(state.totals.balance) }}" t-out="formatAmount(state.totals.balance)" />
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

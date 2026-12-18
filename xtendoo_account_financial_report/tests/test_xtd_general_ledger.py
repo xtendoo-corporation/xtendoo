@@ -1,0 +1,127 @@
+from odoo import Command
+from odoo.exceptions import AccessError
+from odoo.tests import TransactionCase, tagged
+
+# A far-away year so real data in the database does not interfere.
+OPTIONS = {
+    "period_type": "custom",
+    "date_from": "2031-03-01",
+    "date_to": "2031-03-31",
+}
+
+
+@tagged("post_install", "-at_install")
+class TestXtdGeneralLedger(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.service = cls.env["xtd.general.ledger"]
+        cls.company = cls.env.company
+        account_model = cls.env["account.account"]
+        cls.bank = account_model.create(
+            {"code": "998801", "name": "XTD Test asset", "account_type": "asset_current"}
+        )
+        cls.expense = account_model.create(
+            {"code": "998802", "name": "XTD Test expense", "account_type": "expense"}
+        )
+        cls.journal = cls.env["account.journal"].search(
+            [("company_id", "=", cls.company.id), ("type", "=", "general")], limit=1
+        )
+        cls._move("2031-02-10", 100.0)  # before the period
+        cls._move("2031-03-05", 40.0)
+        cls._move("2031-03-06", 10.0)
+        cls._move("2031-03-07", 5.0)
+        cls.draft = cls._move("2031-03-08", 1.0, post=False)
+
+    @classmethod
+    def _move(cls, date, amount, post=True):
+        move = cls.env["account.move"].create(
+            {
+                "date": date,
+                "journal_id": cls.journal.id,
+                "line_ids": [
+                    Command.create({"account_id": cls.expense.id, "debit": amount}),
+                    Command.create({"account_id": cls.bank.id, "credit": amount}),
+                ],
+            }
+        )
+        if post:
+            move.action_post()
+        return move
+
+    def _rows(self, options=None):
+        data = self.service.get_accounts({**OPTIONS, **(options or {})})
+        return {row["id"]: row for row in data["accounts"]}, data
+
+    def test_options_are_normalised(self):
+        options = self.service.get_options({"period_type": "bogus", "target_move": "x"})
+        self.assertEqual(options["period_type"], "year")
+        self.assertEqual(options["target_move"], "posted")
+        self.assertTrue(options["hide_zero"])
+        self.assertTrue(options["journals"])
+        shifted = self.service.get_options({"period_type": "year", "period_shift": -1})
+        current = self.service.get_options({"period_type": "year"})
+        self.assertLess(shifted["date_to"], current["date_from"])
+
+    def test_balance_sheet_account_carries_initial_balance(self):
+        rows, _data = self._rows()
+        bank = rows[self.bank.id]
+        self.assertEqual(bank["initial"], -100.0)
+        self.assertEqual((bank["debit"], bank["credit"]), (0.0, 55.0))
+        self.assertEqual(bank["balance"], -155.0)
+
+    def test_profit_loss_account_starts_with_the_fiscal_year(self):
+        rows, _data = self._rows()
+        expense = rows[self.expense.id]
+        # The February entry belongs to the same fiscal year (calendar year).
+        self.assertEqual(expense["initial"], 100.0)
+        self.assertEqual(expense["debit"], 55.0)
+        self.assertEqual(expense["balance"], 155.0)
+
+    def test_drafts_only_when_requested(self):
+        rows, _data = self._rows({"target_move": "all"})
+        self.assertEqual(rows[self.expense.id]["debit"], 56.0)
+
+    def test_totals_and_search_and_hide_zero(self):
+        rows, data = self._rows({"search": "XTD Test"})
+        self.assertEqual(set(rows), {self.bank.id, self.expense.id})
+        self.assertEqual(data["totals"]["debit"], 55.0)
+        self.assertEqual(data["totals"]["credit"], 55.0)
+        none_rows, _data = self._rows(
+            {"date_from": "2032-01-01", "date_to": "2032-01-31", "search": "XTD Test"}
+        )
+        # Balance sheet account still has a balance; nothing moved this month.
+        self.assertIn(self.bank.id, none_rows)
+        self.assertFalse(none_rows[self.bank.id]["has_lines"])
+
+    def test_lines_are_paged_with_running_balance(self):
+        options = dict(OPTIONS)
+        first = self.service.get_lines(options, self.expense.id, offset=0, limit=2)
+        self.assertEqual([line["balance"] for line in first["lines"]], [140.0, 150.0])
+        self.assertTrue(first["has_more"])
+        self.assertEqual(first["initial"], 100.0)
+        second = self.service.get_lines(
+            options, self.expense.id, offset=first["offset"], limit=2
+        )
+        self.assertEqual([line["balance"] for line in second["lines"]], [155.0])
+        self.assertFalse(second["has_more"])
+        self.assertEqual(second["lines"][0]["journal"], self.journal.code)
+
+    def test_journal_filter(self):
+        other = self.env["account.journal"].search(
+            [("company_id", "=", self.company.id), ("id", "!=", self.journal.id)], limit=1
+        )
+        rows, _data = self._rows({"journal_ids": other.ids, "search": "XTD Test"})
+        self.assertFalse(rows)
+
+    def test_requires_accounting_group(self):
+        user = self.env["res.users"].create(
+            {"name": "No accountant", "login": "xtd_gl_none", "group_ids": [Command.set([self.env.ref("base.group_user").id])]}
+        )
+        with self.assertRaises(AccessError):
+            self.service.with_user(user).get_accounts(OPTIONS)
+
+    def test_export_reuses_oca_report(self):
+        pdf = self.service.action_export(OPTIONS, "pdf")
+        self.assertEqual(pdf["report_name"], "account_financial_report.general_ledger")
+        self.assertEqual(pdf["report_type"], "qweb-pdf")
