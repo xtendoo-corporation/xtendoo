@@ -249,6 +249,30 @@ class XtdGeneralLedger(models.AbstractModel):
             "initial": initial,
         }
 
+    @api.model
+    def action_open_move_lines(self, options, account_id):
+        """Journal items of an account for the period and filters on screen."""
+        self._check_access()
+        options = self.get_options(options)
+        account = self.env["account.account"].browse(int(account_id)).exists()
+        states = ["posted"] if options["target_move"] == "posted" else ["posted", "draft"]
+        domain = [
+            ("company_id", "in", self.env.companies.ids),
+            ("parent_state", "in", states),
+            ("account_id", "=", account.id),
+            ("date", ">=", options["date_from"]),
+            ("date", "<=", options["date_to"]),
+        ]
+        if options["journal_ids"]:
+            domain.append(("journal_id", "in", options["journal_ids"]))
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Journal Items: %s", account.display_name),
+            "res_model": "account.move.line",
+            "views": [[False, "list"], [False, "form"]],
+            "domain": domain,
+        }
+
     # ------------------------------------------------------------------
     # Export
     # ------------------------------------------------------------------

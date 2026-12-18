@@ -71,6 +71,23 @@
         }
     }
 
+    .o_xt_gl_move_lines {
+        margin-left: 0.5rem;
+        padding: 0 0.4rem;
+        border: 1px solid #dee2e6;
+        background: #fff;
+        color: #017e84;
+        font-size: 0.75rem;
+        visibility: hidden;
+
+        &:hover { background: #f1f3f5; }
+    }
+
+    .o_xt_gl_account:hover .o_xt_gl_move_lines,
+    .o_xt_gl_account.o_xt_gl_open .o_xt_gl_move_lines {
+        visibility: visible;
+    }
+
     .o_xt_gl_zero { color: #ced4da; }
 
     .o_xt_gl_period_row th { border: 0; padding-bottom: 0.25rem; }

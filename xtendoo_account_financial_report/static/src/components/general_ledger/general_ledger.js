@@ -222,6 +222,14 @@ export class XtdGeneralLedger extends Component {
     this.state.open = {};
   }
 
+  async openMoveLines(account) {
+    const action = await this.orm.call(MODEL, "action_open_move_lines", [
+      this.state.options,
+      account.id,
+    ]);
+    return this.action.doAction(action);
+  }
+
   openMove(line) {
     return this.action.doAction({
       type: "ir.actions.act_window",

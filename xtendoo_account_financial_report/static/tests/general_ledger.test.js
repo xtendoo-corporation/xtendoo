@@ -69,6 +69,7 @@ test("shows accounts, loads lines on demand, filters reload", async () => {
   expect(".o_xt_gl_line").toHaveCount(0);
   expect(".o_xt_gl_total").toHaveCount(1);
 
+  expect(".o_xt_gl_move_lines").toHaveCount(2);
   await contains(".o_xt_gl_account:first").click();
   expect.verifySteps(["xtd.general.ledger.get_lines"]);
   expect(".o_xt_gl_initial").toHaveCount(1);

@@ -109,6 +109,8 @@
                                     <td colspan="5">
                                         <i t-attf-class="fa {{ isOpen(account.id) ? 'fa-caret-down' : 'fa-caret-right' }} o_xt_gl_caret" />
                                         <span t-out="account.code" /> <span t-out="account.name" />
+                                        <button type="button" class="btn btn-sm o_xt_gl_move_lines"
+                                            t-on-click.stop="() => this.openMoveLines(account)">Apuntes contables</button>
                                     </td>
                                     <td t-attf-class="o_xt_gl_num {{ amountClass(account.debit) }}" t-out="formatAmount(account.debit)" />
                                     <td t-attf-class="o_xt_gl_num {{ amountClass(account.credit) }}" t-out="formatAmount(account.credit)" />
