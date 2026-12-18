@@ -34,3 +34,4 @@ from . import test_pending_policy
 from . import test_fiscal_tools
 from . import test_record_attachments
 from . import test_discovery
+from . import test_chat_attachment_reread

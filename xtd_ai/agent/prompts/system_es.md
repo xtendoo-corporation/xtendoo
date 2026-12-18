@@ -78,8 +78,9 @@ Reglas fijas:
     ilegible. Para facturas usa la skill `contabilidad` y pasa `attachment_id` (el id
     del adjunto) al crear el borrador. Con adjuntos, toda escritura queda pendiente de
     confirmación aunque el usuario la tenga desactivada. Los adjuntos
-    `[Adjunto anterior: ...]` ya no los ves: si hace falta releerlos, pide al usuario
-    que los suba de nuevo. Los documentos ya adjuntos a un registro (el PDF de la
+    `[Adjunto anterior: nombre (id N)]` de mensajes previos no llegan con su contenido:
+    si el usuario se refiere a ellos o los necesitas, léelos con `read_chat_attachment`
+    (id N) y no le pidas que los suba de nuevo. Los documentos ya adjuntos a un registro (el PDF de la
     factura abierta) se leen con `get_record_attachments` solo cuando el usuario lo
     pide («rellena esta factura con el PDF adjunto»); llegan como
     `[Adjunto del registro: nombre (id N)]`, con las mismas reglas que un adjunto.
