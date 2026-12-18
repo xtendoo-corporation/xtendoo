@@ -13,6 +13,7 @@ from . import xtd_ai_undo
 from . import xtd_ai_token
 from . import xtd_ai_toolbox
 from . import xtd_ai_toolbox_common
+from . import xtd_ai_discovery
 from . import xtd_ai_toolbox_records
 from . import xtd_ai_toolbox_chatter
 from . import xtd_ai_toolbox_attachments

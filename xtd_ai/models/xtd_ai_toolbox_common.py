@@ -260,13 +260,14 @@ class XtdAiToolboxCommon(models.AbstractModel):
             "(presupuesto o pedido), purchase.order (RFQ o pedido de compra), "
             "account.move (factura o asiento), crm.lead (oportunidad), stock.picking "
             "(albarán), product.template (producto), project.task (tarea) y "
-            "hr.expense (gasto), si están instalados. Para ver los apuntes de un "
+            "hr.expense (gasto), si están instalados, y cualquier otro registro que el "
+            "usuario pueda leer (find_models). Para ver los apuntes de un "
             "asiento usa open_journal_entry. No modifica datos."
         ),
         input_schema={
             "type": "object",
             "properties": {
-                "model": {"type": "string", "enum": list(OPEN_MODELS)},
+                "model": {"type": "string", "maxLength": 64},
                 "id": {"type": "integer", "minimum": 1},
             },
             "required": ["model", "id"],
@@ -276,7 +277,14 @@ class XtdAiToolboxCommon(models.AbstractModel):
     )
     def tool_open_record(self, args):
         name = args["model"]
-        if name not in OPEN_MODELS or name not in self.env:
+        if name not in OPEN_MODELS and not self.env[
+            "xtd.ai.discovery"
+        ]._xtd_ai_model_allowed(name):
+            raise XtdAiToolError(
+                "validation",
+                self.env._("Ese registro no se puede abrir (%s).", name),
+            )
+        if name not in self.env:
             raise XtdAiToolError(
                 "not_found",
                 self.env._("Ese registro no se puede abrir (%s).", name),
@@ -306,7 +314,8 @@ class XtdAiToolboxCommon(models.AbstractModel):
             "customer o supplier), sale.order (pedidos de venta), purchase.order "
             "(compras), account.move (facturas y rectificativas), crm.lead "
             "(oportunidades), product.template (productos) y stock.picking "
-            "(albaranes). group_by: un campo permitido del modelo, o month o year "
+            "(albaranes), y cualquier otro modelo que el usuario pueda leer, también de "
+            "módulos personalizados (find_models). group_by: un campo permitido del modelo, o month o year "
             "por su fecha. filters: campo, operador y valor (para un contacto, "
             "usuario o similar, su id o su nombre). measure: importe a sumar (en "
             "facturas "
@@ -318,7 +327,7 @@ class XtdAiToolboxCommon(models.AbstractModel):
         input_schema={
             "type": "object",
             "properties": {
-                "model": {"type": "string", "enum": list(_COUNT_MODELS)},
+                "model": {"type": "string", "maxLength": 64},
                 "kind": {"type": "string", "enum": _KIND_ENUM},
                 "group_by": {"type": "string", "maxLength": 40},
                 "measure": {"type": "string", "maxLength": 40},
@@ -346,12 +355,20 @@ class XtdAiToolboxCommon(models.AbstractModel):
     )
     def tool_count_records(self, args):
         name = args["model"]
-        spec = _COUNT_MODELS[name]
         if name not in self.env:
             raise XtdAiToolError(
                 "not_found",
                 self.env._("Esa aplicación no está instalada (%s).", name),
             )
+        discovery = self.env["xtd.ai.discovery"]
+        if name not in _COUNT_MODELS and not discovery._xtd_ai_model_allowed(name):
+            raise XtdAiToolError(
+                "validation",
+                self.env._("Ese modelo no se puede contar (%s).", name),
+            )
+        # fixed models keep their own fields (plus their custom ones); any other
+        # model readable by the user gets fields from the discovery rules
+        spec = discovery._xtd_ai_count_spec(name, _COUNT_MODELS.get(name))
         records = self.env[name]
         allowed = [f for f in spec["fields"] if f in records._fields]
         domain = self._xtd_ai_count_domain(records, spec, allowed, args)
