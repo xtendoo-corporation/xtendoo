@@ -11,6 +11,14 @@
     "website": "https://xtendoo.es",
     "depends": ["account_financial_report"],
     "data": ["views/report_templates.xml", "views/menu.xml"],
+    "assets": {
+        "web.assets_backend": [
+            "xtendoo_account_financial_report/static/src/components/**/*",
+        ],
+        "web.assets_unit_tests": [
+            "xtendoo_account_financial_report/static/tests/**/*.test.js",
+        ],
+    },
     "installable": True,
     "application": False,
     "license": "AGPL-3",

@@ -83,14 +83,11 @@ class TestReportWeight(TransactionCase):
 
 
 @tagged("post_install", "-at_install")
-class TestGeneralLedgerDirect(TransactionCase):
-    def test_menu_opens_report_without_wizard(self):
+class TestGeneralLedgerMenu(TransactionCase):
+    def test_menu_opens_interactive_ledger(self):
         menu = self.env.ref("account_financial_report.menu_general_ledger_wizard")
-        self.assertEqual(menu.action._name, "ir.actions.server")
-        action = self.env["general.ledger.report.wizard"].action_open_html_report()
-        self.assertEqual(action["report_name"], "account_financial_report.general_ledger")
-        self.assertEqual(action["report_type"], "qweb-html")
+        self.assertEqual(menu.action.tag, "xtendoo_general_ledger")
 
-    def test_filters_entry_keeps_the_wizard(self):
+    def test_classic_entry_keeps_the_wizard(self):
         menu = self.env.ref("xtendoo_account_financial_report.menu_general_ledger_filters")
         self.assertEqual(menu.action.res_model, "general.ledger.report.wizard")

@@ -1,5 +1,4 @@
-from odoo import api, fields, models
-from odoo.tools import date_utils
+from odoo import fields, models
 
 
 class GeneralLedgerReportWizard(models.TransientModel):
@@ -13,22 +12,3 @@ class GeneralLedgerReportWizard(models.TransientModel):
     hide_account_at_0 = fields.Boolean(default=True)
     # The analytic column is empty in most ledgers and costs a cell per line.
     show_cost_center = fields.Boolean(default=False)
-
-    @api.model
-    def action_open_html_report(self):
-        """Open the general ledger straight away, without asking first.
-
-        The period is the current fiscal year up to today. Anything else can
-        still be chosen through the wizard menu entry.
-        """
-        company = self.env.company
-        today = fields.Date.context_today(self)
-        date_from, _date_to = date_utils.get_fiscal_year(
-            today,
-            day=company.fiscalyear_last_day,
-            month=int(company.fiscalyear_last_month),
-        )
-        wizard = self.create(
-            {"company_id": company.id, "date_from": date_from, "date_to": today}
-        )
-        return wizard.button_export_html()

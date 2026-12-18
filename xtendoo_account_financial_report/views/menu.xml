@@ -1,21 +1,19 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo>
-    <!-- The menu opens the ledger directly (fiscal year to date). The
-         original wizard stays available as "with filters". -->
-    <record id="action_general_ledger_direct" model="ir.actions.server">
+    <!-- The menu opens the interactive ledger. The original OCA wizard stays
+         available as "with filters" (HTML / PDF / XLSX of the classic report). -->
+    <record id="action_xtd_general_ledger" model="ir.actions.client">
         <field name="name">General Ledger</field>
-        <field name="model_id" ref="account_financial_report.model_general_ledger_report_wizard" />
-        <field name="state">code</field>
-        <field name="code">action = model.action_open_html_report()</field>
+        <field name="tag">xtendoo_general_ledger</field>
     </record>
     <record id="account_financial_report.menu_general_ledger_wizard" model="ir.ui.menu">
-        <field name="action" ref="action_general_ledger_direct" />
+        <field name="action" ref="action_xtd_general_ledger" />
     </record>
     <menuitem
         id="menu_general_ledger_filters"
         parent="account_financial_report.menu_oca_reports"
         action="account_financial_report.action_general_ledger_wizard"
-        name="General Ledger (with filters)"
+        name="General Ledger (classic, with filters)"
         sequence="11"
     />
 </odoo>

@@ -23,5 +23,5 @@ msgstr "Expandir todo"
 
 #. module: xtendoo_account_financial_report
 #: model:ir.ui.menu,name:xtendoo_account_financial_report.menu_general_ledger_filters
-msgid "General Ledger (with filters)"
-msgstr "Libro mayor (con filtros)"
+msgid "General Ledger (classic, with filters)"
+msgstr "Libro mayor (clásico, con filtros)"
