@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- The OCA reports share one layout for HTML and PDF. The stylesheet, the
+         marker classes and the small folding script are added to the on-screen
+         (HTML) version only, so the PDF output stays exactly as OCA ships it. -->
+    <template
+        id="html_container"
+        inherit_id="account_financial_report.html_container"
+    >
+        <xpath expr="//t[@t-set='body_classname']" position="after">
+            <link
+                t-if="report_type == 'html'"
+                href="/xtendoo_account_financial_report/static/src/css/report_html.css"
+                rel="stylesheet"
+            />
+        </xpath>
+    </template>
+    <template
+        id="internal_layout"
+        inherit_id="account_financial_report.internal_layout"
+    >
+        <xpath
+            expr="//div[hasclass('o_account_financial_reports_page')]"
+            position="attributes"
+        >
+            <attribute
+                name="t-attf-class"
+            >article o_account_financial_reports_page {{ 'xtd_afr_html' if report_type == 'html' else '' }} {{ 'xtd_cc' if report_type == 'html' and show_cost_center else '' }} {{ 'xtd_tags' if report_type == 'html' and show_analytic_tags else '' }}</attribute>
+        </xpath>
+        <xpath expr="//t[@t-out='0']" position="before">
+            <div t-if="report_type == 'html'" class="xtd_toolbar">
+                <button type="button" class="xtd_expand_all">Expand all</button>
+                <button type="button" class="xtd_collapse_all">Collapse all</button>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-out='0']" position="after">
+            <script t-if="report_type == 'html'">
+                (function () {
+                    var page = document.querySelector('.xtd_afr_html');
+                    if (!page) { return; }
+                    var blocks = Array.prototype.filter.call(
+                        page.querySelectorAll('.page &gt; .page_break'),
+                        function (block) {
+                            return block.querySelector(':scope &gt; .list_table:last-child');
+                        }
+                    );
+                    if (!blocks.length) {
+                        var bare = page.querySelector('.xtd_toolbar');
+                        if (bare) { bare.remove(); }
+                        return;
+                    }
+                    var first = blocks[0];
+                    // One sticky column header for the whole report.
+                    var thead = first.querySelector('.act_as_thead');
+                    if (thead) {
+                        var bar = document.createElement('div');
+                        bar.className = 'act_as_table data_table xtd_sticky_head';
+                        bar.appendChild(thead.cloneNode(true));
+                        first.parentNode.insertBefore(bar, first);
+                        page.classList.add('xtd_js');
+                    }
+                    // Accounts start folded; the grey row of each account toggles it.
+                    blocks.forEach(function (block) {
+                        var head = block.querySelector(':scope &gt; .list_table:last-child');
+                        if (!head) { return; }
+                        head.classList.add('xtd_head');
+                        block.classList.add('xtd_folded');
+                        head.addEventListener('click', function () {
+                            block.classList.toggle('xtd_folded');
+                        });
+                    });
+                    var setAll = function (folded) {
+                        blocks.forEach(function (block) {
+                            block.classList.toggle('xtd_folded', folded);
+                        });
+                    };
+                    var expand = page.querySelector('.xtd_expand_all');
+                    var collapse = page.querySelector('.xtd_collapse_all');
+                    if (expand) { expand.addEventListener('click', function () { setAll(false); }); }
+                    if (collapse) { collapse.addEventListener('click', function () { setAll(true); }); }
+                })();
+            </script>
+        </xpath>
+    </template>
+</odoo>
