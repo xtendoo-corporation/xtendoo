@@ -26,14 +26,18 @@ class TestUserSkillChat(HttpCase):
         cls.addClassCleanup(patcher.stop)
         cls.u1 = new_test_user(cls.env, "skill_chat_u1", groups=AI_GROUPS)
         cls.u2 = new_test_user(cls.env, "skill_chat_u2", groups=AI_GROUPS)
-        cls.skill = cls.env["xtd.ai.user.skill"].with_user(cls.u1).create(
-            {
-                "name": "Buscar contactos",
-                "command": "busca-contactos",
-                "description": "Busca contactos",
-                "instructions": "Busca el contacto que te diga.",
-                "tool_names": ["search_partners"],
-            }
+        cls.skill = (
+            cls.env["xtd.ai.user.skill"]
+            .with_user(cls.u1)
+            .create(
+                {
+                    "name": "Buscar contactos",
+                    "command": "busca-contactos",
+                    "description": "Busca contactos",
+                    "instructions": "Busca el contacto que te diga.",
+                    "tool_names": ["search_partners"],
+                }
+            )
         )
 
     def login(self, user):
@@ -95,14 +99,23 @@ class TestUserSkillChat(HttpCase):
         self.assertEqual(mine["body"], "/busca-contactos los de Madrid")
         self.assertEqual(mine["skill"]["command"], "busca-contactos")
         self.assertEqual(mine["skill"]["version"], 1)
-        stored = self.env["xtd.ai.message"].sudo().search(
-            [("conversation_id", "=", res["conversation_id"]), ("role", "=", "user")]
+        stored = (
+            self.env["xtd.ai.message"]
+            .sudo()
+            .search(
+                [
+                    ("conversation_id", "=", res["conversation_id"]),
+                    ("role", "=", "user"),
+                ]
+            )
         )
         self.assertIn("Busca el contacto que te diga.", stored.body)
 
     def test_send_unknown_skill_is_an_error(self):
         self.login(self.u2)
-        data = self.rpc("/xtd_ai/chat/send", text="x", skill={"command": "busca-contactos"})
+        data = self.rpc(
+            "/xtd_ai/chat/send", text="x", skill={"command": "busca-contactos"}
+        )
         self.assertIn("error", data)
 
     def test_plain_send_still_works(self):

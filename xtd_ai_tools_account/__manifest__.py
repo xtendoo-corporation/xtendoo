@@ -4,7 +4,7 @@
         "Herramientas de facturas, cobros y pagos para el agente IA "
         "(borradores y tarjetas)"
     ),
-    "version": "19.0.2.10.0",
+    "version": "19.0.2.11.0",
     "category": "Productivity",
     "author": "Xtendoo",
     "website": "https://xtendoo.es",

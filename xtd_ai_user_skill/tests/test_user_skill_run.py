@@ -1,4 +1,4 @@
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
 from .common import UserSkillCase
@@ -19,7 +19,7 @@ class TestUserSkillRun(UserSkillCase):
         message = run.conversation_id.message_ids.filtered(lambda m: m.role == "user")
         self.assertTrue(
             message.body.startswith(
-                "[Skill del usuario /busca-contactos v1 · autor: %s]" % self.user.name
+                f"[Skill del usuario /busca-contactos v1 · autor: {self.user.name}]"
             )
         )
         self.assertIn(skill.instructions, message.body)
@@ -36,8 +36,8 @@ class TestUserSkillRun(UserSkillCase):
         self.share(self.make_skill(user=self.user2, tool_names=["search_partners"]))
         run, _t = self.start_skill_run("busca-contactos", user=self.user)
         body = run.conversation_id.message_ids.filtered(lambda m: m.role == "user").body
-        self.assertIn("autor: %s" % self.user2.name, body)
-        self.assertIn("aprobada por: %s" % self.manager.name, body)
+        self.assertIn(f"autor: {self.user2.name}", body)
+        self.assertIn(f"aprobada por: {self.manager.name}", body)
 
     def test_plain_message_has_no_restriction(self):
         run, _t = self.start_run()
@@ -194,7 +194,7 @@ class TestUserSkillRun(UserSkillCase):
         with self.assertRaises(UserError):
             self.start_skill_run("busca-contactos")
         self.assertEqual(self.Skill.with_user(self.user)._xtd_ai_list_for_chat(), [])
-        with self.assertRaises(Exception):
+        with self.assertRaises(UserError):
             self.make_skill(command="otra-cosa")
 
     def test_daily_limit(self):
@@ -227,7 +227,7 @@ class TestUserSkillRun(UserSkillCase):
         self.assertFalse(
             self.user2.has_group("xtd_ai_user_skill.group_xtd_ai_skill_author")
         )
-        with self.assertRaises(Exception):
+        with self.assertRaises(AccessError):
             self.make_skill(user=self.user2, command="no-puedo")
         # they still run the approved one
         run, _t = self.start_skill_run(shared.command, user=self.user2)

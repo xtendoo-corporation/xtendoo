@@ -36,5 +36,5 @@ class XtdAiConversation(models.Model):
             "user_skill_text": text or False,
             "skill_areas": list(record_su.area_skills or []) or False,
         }
-        title = ("/%s %s" % (record_su.command, text)).strip()
+        title = f"/{record_su.command} {text}".strip()
         return title, record._xtd_ai_expand(text), run_vals, message_vals

@@ -28,7 +28,10 @@ class XtdAiToolboxUserSkill(models.AbstractModel):
         run = self.env["xtd.ai.run"].sudo().browse(run_id)
         return bool(
             run.external_text
-            or (run.conversation_id and run.conversation_id._xtd_ai_run_has_attachments())
+            or (
+                run.conversation_id
+                and run.conversation_id._xtd_ai_run_has_attachments()
+            )
         )
 
     def _xtd_ai_user_skill_vals(self, args):
@@ -111,7 +114,7 @@ class XtdAiToolboxUserSkill(models.AbstractModel):
         # created and rolled back: the constraints give the same errors as saving
         skill = self.env["xtd.ai.user.skill"].create(vals)
         lines = [
-            {"field": self.env._("Comando"), "value": "/%s" % skill.command},
+            {"field": self.env._("Comando"), "value": f"/{skill.command}"},
             {"field": self.env._("Título"), "value": skill.name},
             {
                 "field": self.env._("Herramientas"),
@@ -129,7 +132,7 @@ class XtdAiToolboxUserSkill(models.AbstractModel):
         for index, piece in enumerate(pieces, 1):
             label = self.env._("Texto")
             if len(pieces) > 1:
-                label = "%s %s/%s" % (label, index, len(pieces))
+                label = f"{label} {index}/{len(pieces)}"
             lines.append({"field": label, "value": piece})
         lines += [
             {"field": self.env._("Aviso"), "value": w}

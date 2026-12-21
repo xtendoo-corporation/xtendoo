@@ -331,15 +331,15 @@ class XtdAiUserSkill(models.Model):
         self.ensure_one()
         text = self.instructions or ""
         return [
-            "Atención: el texto %s." % message
+            f"Atención: el texto {message}."
             for pattern, message in WARNING_PATTERNS
             if pattern.search(text)
         ]
 
     @api.model
     def _xtd_ai_visible_tool_names(self, user):
-        toolbox = self.env["xtd.ai.toolbox"].with_user(user).with_context(
-            xtd_ai_run=False
+        toolbox = (
+            self.env["xtd.ai.toolbox"].with_user(user).with_context(xtd_ai_run=False)
         )
         return sorted(toolbox._xtd_ai_visible_tools())
 
@@ -366,17 +366,23 @@ class XtdAiUserSkill(models.Model):
                         skill.command,
                     )
                 )
-            twins = self.with_context(active_test=False).sudo().search_count(
-                [
-                    ("id", "!=", skill.id),
-                    ("command", "=", skill.command),
-                    ("company_id", "=", skill.company_id.id),
-                    ("user_id", "=", skill.user_id.id),
-                ]
+            twins = (
+                self.with_context(active_test=False)
+                .sudo()
+                .search_count(
+                    [
+                        ("id", "!=", skill.id),
+                        ("command", "=", skill.command),
+                        ("company_id", "=", skill.company_id.id),
+                        ("user_id", "=", skill.user_id.id),
+                    ]
+                )
             )
             if twins:
                 raise ValidationError(
-                    self.env._("Ya tienes una skill con el comando «%s».", skill.command)
+                    self.env._(
+                        "Ya tienes una skill con el comando «%s».", skill.command
+                    )
                 )
 
     @api.constrains("instructions", "name", "description")
@@ -477,7 +483,9 @@ class XtdAiUserSkill(models.Model):
                 s.state in ("pending", "approved") for s in self
             ):
                 raise UserError(
-                    self.env._("No se puede cambiar la compañía de una skill compartida.")
+                    self.env._(
+                        "No se puede cambiar la compañía de una skill compartida."
+                    )
                 )
         watch = bool(CONTENT_FIELDS & vals.keys()) or bool(
             {"tool_names_text", "area_skills_text"} & vals.keys()
@@ -631,17 +639,16 @@ class XtdAiUserSkill(models.Model):
         header the lint stops anybody from forging)."""
         self.ensure_one()
         skill = self.sudo()  # sudo: names of author and approver for the header
-        header = "[Skill del usuario /%s v%s · autor: %s" % (
-            skill.command,
-            skill.version,
-            skill.user_id.name,
+        header = (
+            f"[Skill del usuario /{skill.command} v{skill.version} · "
+            f"autor: {skill.user_id.name}"
         )
         if skill.state == "approved" and skill.approved_by_id:
-            header += " · aprobada por: %s" % skill.approved_by_id.name
+            header += f" · aprobada por: {skill.approved_by_id.name}"
         header += "]"
         parts = [header, skill.instructions]
         if text:
-            parts.append("[Petición:] %s" % text)
+            parts.append(f"[Petición:] {text}")
         return "\n".join(parts)
 
     # ------------------------------------------------------------------
@@ -796,7 +803,7 @@ class XtdAiUserSkill(models.Model):
         return {
             "type": "ir.actions.client",
             "tag": "xtd_ai_chat_prefill",
-            "params": {"text": "/%s " % self.command},
+            "params": {"text": f"/{self.command} "},
         }
 
     # ------------------------------------------------------------------

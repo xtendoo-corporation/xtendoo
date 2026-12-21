@@ -337,7 +337,8 @@ class XtdAiConversation(models.Model):
             )
             run_vals.update(skill_run_vals)
         if not conversation_su.message_ids:
-            conversation_su.name = (title or attachments[0].name).replace("\n", " ")[:60]
+            name = title or attachments[0].name
+            conversation_su.name = name.replace("\n", " ")[:60]
         self.env["xtd.ai.message"].sudo().create(
             {
                 "conversation_id": conversation.id,

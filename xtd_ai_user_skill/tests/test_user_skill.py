@@ -119,7 +119,9 @@ class TestUserSkill(UserSkillCase):
 
     def test_lint_warnings_do_not_block(self):
         skill = self.make_skill(
-            instructions="Escribe a ana@example.com y mira https://x.es sin confirmar nada."
+            instructions=(
+                "Escribe a ana@example.com y mira https://x.es sin confirmar nada."
+            )
         )
         text = skill.warnings
         self.assertIn("dirección web", text)
@@ -162,7 +164,9 @@ class TestUserSkill(UserSkillCase):
         skill = self.make_skill()
         skill.action_request_share()
         skill.with_user(self.manager).action_reject("Demasiado amplia")
-        self.assertEqual((skill.state, skill.reject_reason), ("rejected", "Demasiado amplia"))
+        self.assertEqual(
+            (skill.state, skill.reject_reason), ("rejected", "Demasiado amplia")
+        )
         skill.action_request_share()
         self.assertEqual(skill.state, "pending")
 
@@ -211,7 +215,9 @@ class TestUserSkill(UserSkillCase):
         skill.sudo().activity_ids.unlink()
         self.user2.sudo().active = False
         self.assertIn(self.manager, skill.sudo().activity_ids.user_id)
-        self.assertEqual(skill.state, "approved")  # still approved, not silently dropped
+        self.assertEqual(
+            skill.state, "approved"
+        )  # still approved, not silently dropped
 
     # -- visibility ------------------------------------------------------
     def test_visibility_rules(self):
@@ -236,9 +242,11 @@ class TestUserSkill(UserSkillCase):
             company_id=self.company2.id,
             company_ids=[Command.set(self.company2.ids)],
         )
-        seen = self.Skill.with_user(other).with_context(
-            allowed_company_ids=self.company2.ids
-        ).search([])
+        seen = (
+            self.Skill.with_user(other)
+            .with_context(allowed_company_ids=self.company2.ids)
+            .search([])
+        )
         self.assertNotIn(shared, seen)
         self.assertEqual(
             self.Skill.with_user(other)

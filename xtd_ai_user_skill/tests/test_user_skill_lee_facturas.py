@@ -25,13 +25,15 @@ class TestLeeFacturas(XtdAiAccountCase):
         cls.Skill = cls.env["xtd.ai.user.skill"]
 
     def draft_with_pdf(self, with_pdf=True):
-        move = self.env["account.move"].with_company(self.company).create(
-            {"move_type": "in_invoice"}
+        move = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create({"move_type": "in_invoice"})
         )
         if with_pdf:
             self.env["ir.attachment"].create(
                 {
-                    "name": "proveedor-%s.pdf" % move.id,
+                    "name": f"proveedor-{move.id}.pdf",
                     "raw": make_pdf(),
                     "res_model": "account.move",
                     "res_id": move.id,
@@ -43,7 +45,7 @@ class TestLeeFacturas(XtdAiAccountCase):
         return {
             "move_id": move.id,
             "partner_id": self.vendor.id,
-            "ref": "FRA26/%s" % move.id,
+            "ref": f"FRA26/{move.id}",
             "invoice_date": "2026-09-29",
             "invoice_date_due": "2026-10-29",
             "lines": [
@@ -94,12 +96,17 @@ class TestLeeFacturas(XtdAiAccountCase):
         for move in first_five:
             script.append(
                 tool_response(
-                    ("get_record_attachments", {"model": "account.move", "res_id": move.id})
+                    (
+                        "get_record_attachments",
+                        {"model": "account.move", "res_id": move.id},
+                    )
                 )
             )
         for move in first_five:
             script.append(tool_response(("fill_vendor_bill", self.fill_args(move))))
-        script.append(text_response("He preparado 5 borradores. ¿Sigo con los 3 siguientes?"))
+        script.append(
+            text_response("He preparado 5 borradores. ¿Sigo con los 3 siguientes?")
+        )
         provider = FakeProvider(script)
         patcher = patch.object(
             self.registry[CONFIG], "_xtd_ai_build_provider", lambda *a, **k: provider
@@ -112,7 +119,9 @@ class TestLeeFacturas(XtdAiAccountCase):
         self.assertEqual(run.state, "done", run.error)
         # the model got the skill as the user's message and only the listed tools
         first_request = provider.requests[0]
-        self.assertIn("[Skill del usuario /lee-facturas v1", first_request.messages[-1].text)
+        self.assertIn(
+            "[Skill del usuario /lee-facturas v1", first_request.messages[-1].text
+        )
         offered = {t.name for t in first_request.tools}
         registry_tools = self.env["xtd.ai.toolbox"]._xtd_ai_tools()
         core = {name for name, tool in registry_tools.items() if tool["core"]}
@@ -121,13 +130,24 @@ class TestLeeFacturas(XtdAiAccountCase):
         self.assertIn("fill_vendor_bill", offered)
         self.assertNotIn("create_contact", offered)
         # create_contact was refused by the gateway
-        self.assertFalse(self.env["res.partner"].search([("name", "=", "Intruso Skill SL")]))
+        self.assertFalse(
+            self.env["res.partner"].search([("name", "=", "Intruso Skill SL")])
+        )
         refused = self.audits(run, tool_name="create_contact")
         self.assertEqual(refused.mapped("error_code"), ["unknown_tool"])
         # five cards (a document is read: every write asks), nothing written yet
-        cards = self.env["xtd.ai.pending_action"].sudo().search([("run_id", "=", run.id)])
+        cards = (
+            self.env["xtd.ai.pending_action"].sudo().search([("run_id", "=", run.id)])
+        )
         self.assertEqual(cards.mapped("tool_name"), ["fill_vendor_bill"] * 5)
         self.assertEqual(set(cards.mapped("state")), {"pending"})
         for move in expected:
             self.assertFalse(move.invoice_line_ids)
-        self.assertEqual(len(run.conversation_id.message_ids.filtered(lambda m: m.role == "assistant")), 1)
+        self.assertEqual(
+            len(
+                run.conversation_id.message_ids.filtered(
+                    lambda m: m.role == "assistant"
+                )
+            ),
+            1,
+        )
