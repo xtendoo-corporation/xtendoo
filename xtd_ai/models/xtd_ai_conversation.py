@@ -297,7 +297,7 @@ class XtdAiConversation(models.Model):
             raise UserError(_("La conversación está cerrada."))
         text = (text or "").strip()
         attachments = conversation._xtd_ai_check_attachments(attachment_ids)
-        if not text and not attachments:
+        if not text and not attachments and not skill:
             raise UserError(_("El mensaje está vacío."))
         if len(text) > MAX_TEXT:
             raise UserError(

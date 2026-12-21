@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form_user_skill" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.user.skill</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="xtd_ai.res_config_settings_view_form_xtd_ai" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='xtd_ai']" position="inside">
+                <block title="Skills de usuario" groups="base.group_system">
+                    <setting
+                        string="Skills de usuario activadas"
+                        help="Si se apaga, nadie puede crear ni ejecutar skills de usuario."
+                    >
+                        <field name="xtd_ai_user_skills_enabled" />
+                    </setting>
+                    <setting
+                        string="Los usuarios pueden crear skills"
+                        help="Compartir una skill siempre necesita la aprobación de un administrador de Agente IA."
+                    >
+                        <field name="group_xtd_ai_skill_author" />
+                    </setting>
+                    <setting string="Límites">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="xtd_ai_user_skill_max_chars" class="col-lg-5" />
+                                <field name="xtd_ai_user_skill_max_chars" />
+                            </div>
+                            <div class="row mt8">
+                                <label for="xtd_ai_user_skill_max_runs_day" class="col-lg-5" />
+                                <field name="xtd_ai_user_skill_max_runs_day" />
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

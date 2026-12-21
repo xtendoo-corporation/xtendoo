@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <menuitem
+        id="menu_xtd_ai_user_skill_root"
+        name="Skills IA"
+        sequence="91"
+        groups="xtd_ai.group_xtd_ai_user"
+    />
+    <menuitem
+        id="menu_xtd_ai_user_skill_mine"
+        name="Mis skills"
+        parent="menu_xtd_ai_user_skill_root"
+        action="action_xtd_ai_user_skill_mine"
+        sequence="10"
+        groups="xtd_ai_user_skill.group_xtd_ai_skill_author"
+    />
+    <menuitem
+        id="menu_xtd_ai_user_skill_example"
+        name="Crear la skill de ejemplo"
+        parent="menu_xtd_ai_user_skill_root"
+        action="server_action_xtd_ai_user_skill_example"
+        sequence="20"
+        groups="xtd_ai_user_skill.group_xtd_ai_skill_author"
+    />
+    <menuitem
+        id="menu_xtd_ai_user_skill_company"
+        name="Skills de la compañía"
+        parent="menu_xtd_ai_user_skill_root"
+        action="action_xtd_ai_user_skill_company"
+        sequence="30"
+        groups="xtd_ai.group_xtd_ai_manager"
+    />
+    <menuitem
+        id="menu_xtd_ai_user_skill_runs"
+        name="Uso por skill"
+        parent="menu_xtd_ai_user_skill_root"
+        action="action_xtd_ai_run_by_skill"
+        sequence="40"
+        groups="xtd_ai.group_xtd_ai_manager"
+    />
+</odoo>

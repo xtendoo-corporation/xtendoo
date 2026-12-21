@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="xtd_ai_user_skill_reject_wizard_view_form" model="ir.ui.view">
+        <field name="name">xtd.ai.user.skill.reject.wizard.form</field>
+        <field name="model">xtd.ai.user.skill.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="skill_id" invisible="True" />
+                    <field name="reason" />
+                </group>
+                <footer>
+                    <button name="action_reject" type="object" string="Rechazar" class="btn-primary" />
+                    <button string="Cancelar" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

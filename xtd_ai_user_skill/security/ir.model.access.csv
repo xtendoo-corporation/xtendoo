@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_xtd_ai_user_skill_user,xtd.ai.user.skill user,model_xtd_ai_user_skill,xtd_ai.group_xtd_ai_user,1,0,0,0
+access_xtd_ai_user_skill_author,xtd.ai.user.skill author,model_xtd_ai_user_skill,group_xtd_ai_skill_author,1,1,1,1
+access_xtd_ai_user_skill_reject_wizard_manager,xtd.ai.user.skill.reject.wizard manager,model_xtd_ai_user_skill_reject_wizard,xtd_ai.group_xtd_ai_manager,1,1,1,1

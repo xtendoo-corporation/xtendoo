@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="xtd_ai_user_skill_view_list" model="ir.ui.view">
+        <field name="name">xtd.ai.user.skill.list</field>
+        <field name="model">xtd.ai.user.skill</field>
+        <field name="arch" type="xml">
+            <list
+                decoration-muted="not active"
+                decoration-warning="state == 'pending'"
+                decoration-success="state == 'approved'"
+            >
+                <field name="command" />
+                <field name="name" />
+                <field name="user_id" optional="show" />
+                <field name="company_id" groups="base.group_multi_company" />
+                <field name="version" />
+                <field
+                    name="state"
+                    widget="badge"
+                    decoration-warning="state == 'pending'"
+                    decoration-success="state == 'approved'"
+                    decoration-danger="state in ('rejected', 'revoked')"
+                />
+                <field name="run_count" optional="show" />
+                <field name="last_run" optional="show" />
+                <field name="cost_total" optional="hide" />
+                <field name="active" column_invisible="True" />
+            </list>
+        </field>
+    </record>
+
+    <record id="xtd_ai_user_skill_view_form" model="ir.ui.view">
+        <field name="name">xtd.ai.user.skill.form</field>
+        <field name="model">xtd.ai.user.skill</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+                        name="action_request_share"
+                        type="object"
+                        string="Solicitar compartir"
+                        class="btn-primary"
+                        invisible="not is_mine or state not in ('private', 'rejected', 'revoked')"
+                    />
+                    <button
+                        name="action_approve"
+                        type="object"
+                        string="Aprobar"
+                        class="btn-primary"
+                        invisible="state != 'pending'"
+                        groups="xtd_ai.group_xtd_ai_manager"
+                    />
+                    <button
+                        name="action_open_reject_wizard"
+                        type="object"
+                        string="Rechazar"
+                        invisible="state != 'pending'"
+                        groups="xtd_ai.group_xtd_ai_manager"
+                    />
+                    <button
+                        name="action_revoke"
+                        type="object"
+                        string="Revocar"
+                        invisible="state != 'approved'"
+                        groups="xtd_ai.group_xtd_ai_manager"
+                        confirm="Los demás usuarios dejarán de poder ejecutarla."
+                    />
+                    <button
+                        name="action_archive_as_manager"
+                        type="object"
+                        string="Archivar (para todos)"
+                        invisible="is_mine or not active"
+                        groups="xtd_ai.group_xtd_ai_manager"
+                        confirm="Se oculta para todos, también para su autor."
+                    />
+                    <button
+                        name="action_try"
+                        type="object"
+                        string="Probar en el chat"
+                        invisible="not id"
+                    />
+                    <field name="state" widget="statusbar" statusbar_visible="private,pending,approved" />
+                </header>
+                <sheet>
+                    <field name="is_mine" invisible="True" />
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" icon="fa-play" disabled="1">
+                            <field name="run_count" widget="statinfo" string="Ejecuciones" />
+                        </button>
+                    </div>
+                    <widget
+                        name="web_ribbon"
+                        title="Archivada"
+                        bg_color="text-bg-danger"
+                        invisible="active"
+                    />
+                    <field name="active" invisible="True" />
+                    <group>
+                        <group>
+                            <field name="name" readonly="not is_mine" />
+                            <field name="command" readonly="not is_mine" />
+                            <field name="description" readonly="not is_mine" />
+                        </group>
+                        <group>
+                            <field name="user_id" readonly="True" />
+                            <field name="company_id" groups="base.group_multi_company" readonly="not is_mine or state in ('pending', 'approved')" />
+                            <field name="version" />
+                            <field name="max_tool_calls" readonly="not is_mine" />
+                            <field name="approved_by_id" invisible="state != 'approved'" />
+                            <field name="approved_on" invisible="state != 'approved'" />
+                            <field name="reject_reason" invisible="state != 'rejected'" />
+                        </group>
+                    </group>
+                    <div
+                        class="alert alert-warning"
+                        role="alert"
+                        invisible="not warnings"
+                    >
+                        <field name="warnings" readonly="True" nolabel="1" />
+                    </div>
+                    <group string="Instrucciones">
+                        <field
+                            name="instructions"
+                            nolabel="1"
+                            colspan="2"
+                            readonly="not is_mine"
+                            placeholder="Escribe lo que le pedirías al agente, paso a paso. Se envía como un mensaje tuyo."
+                        />
+                    </group>
+                    <group>
+                        <group string="Herramientas">
+                            <field name="tool_names_text" nolabel="1" colspan="2" readonly="not is_mine" placeholder="Una por línea: search_invoices…" />
+                        </group>
+                        <group string="Áreas">
+                            <field name="area_skills_text" nolabel="1" colspan="2" readonly="not is_mine" placeholder="contabilidad, ventas…" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Herramientas que puedes usar" invisible="not is_mine">
+                            <field name="tool_catalog" readonly="True" />
+                        </page>
+                        <page string="Última versión aprobada" invisible="not previous_instructions">
+                            <field name="previous_instructions" readonly="True" />
+                        </page>
+                        <page string="Uso">
+                            <group>
+                                <field name="last_run" />
+                                <field name="cost_total" />
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="xtd_ai_user_skill_view_search" model="ir.ui.view">
+        <field name="name">xtd.ai.user.skill.search</field>
+        <field name="model">xtd.ai.user.skill</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="command" />
+                <field name="name" />
+                <field name="user_id" />
+                <filter name="mine" string="Mis skills" domain="[('user_id', '=', uid)]" />
+                <separator />
+                <filter name="pending" string="Pendientes" domain="[('state', '=', 'pending')]" />
+                <filter name="approved" string="Compartidas" domain="[('state', '=', 'approved')]" />
+                <filter name="revoked" string="Revocadas" domain="[('state', '=', 'revoked')]" />
+                <filter name="rejected" string="Rechazadas" domain="[('state', '=', 'rejected')]" />
+                <separator />
+                <filter name="archived" string="Archivadas" domain="[('active', '=', False)]" />
+                <group>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}" />
+                    <filter name="group_user" string="Autor" context="{'group_by': 'user_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_xtd_ai_user_skill_mine" model="ir.actions.act_window">
+        <field name="name">Mis skills</field>
+        <field name="res_model">xtd.ai.user.skill</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('user_id', '=', uid)]</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Crea tu primera skill</p>
+            <p>
+                Una skill es una petición que repites a menudo. Escribe
+                <b>/su-comando</b>
+                en el chat y el agente la ejecuta con tus permisos y tus
+                confirmaciones de siempre.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_xtd_ai_user_skill_company" model="ir.actions.act_window">
+        <field name="name">Skills de la compañía</field>
+        <field name="res_model">xtd.ai.user.skill</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_pending': 1}</field>
+    </record>
+
+    <record id="server_action_xtd_ai_user_skill_example" model="ir.actions.server">
+        <field name="name">Crear la skill de ejemplo /lee-facturas</field>
+        <field name="model_id" ref="model_xtd_ai_user_skill" />
+        <field name="state">code</field>
+        <field name="code">action = model.action_create_example()</field>
+    </record>
+</odoo>
