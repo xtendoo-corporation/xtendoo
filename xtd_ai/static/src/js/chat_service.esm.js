@@ -405,6 +405,10 @@ export const xtdAiChatService = {
       get uploading() {
         return state.attachments.some((a) => a.uploading);
       },
+      /** Overridden by modules that add ``/command`` skills. */
+      parseSkill() {
+        return null;
+      },
       /**
        * Send ``text`` (default: the draft) with the attached files. The draft is
        * restored if the call fails.
@@ -412,6 +416,8 @@ export const xtdAiChatService = {
       async send(text = null) {
         const fromDraft = text === null;
         text = (fromDraft ? state.draft : text || "").trim();
+        // Extension point (user skills): "/command free text" -> {command, text}
+        const skill = service.parseSkill(text);
         const files = state.attachments.filter((a) => a.id);
         if (
           (!text && !files.length) ||
@@ -432,7 +438,8 @@ export const xtdAiChatService = {
         state.banner = null;
         try {
           const res = await call("/xtd_ai/chat/send", {
-            text,
+            text: skill ? skill.text : text,
+            skill: skill ? {command: skill.command} : undefined,
             conversation_id: state.conversationId,
             attachment_ids: files.map((a) => a.id),
             // Companies active in the switcher (first one = current company)

@@ -26,6 +26,9 @@
             "xtd_ai_user_skill/static/src/xml/*.xml",
             "xtd_ai_user_skill/static/src/scss/*.scss",
         ],
+        "web.assets_unit_tests": [
+            "xtd_ai_user_skill/static/tests/**/*",
+        ],
     },
     "installable": True,
     "application": False,
