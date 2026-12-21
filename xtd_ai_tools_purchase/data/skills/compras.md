@@ -75,6 +75,15 @@ a qué precio se compró)? `search_purchase_order_lines`: `pending_receipt=true`
 que aún no ha llegado y `pending_invoice=true` para lo recibido sin facturar. Para un
 pedido concreto sigue siendo `get_purchase_order`. Solo lectura.
 
+## Precios de proveedor
+
+`create_record` / `update_record` con `model=product.supplierinfo`: `partner_id`
+(proveedor) y `product_tmpl_id` (o `product_id`) solo al crear; `delay` (días),
+`product_code`, `product_name` y `min_qty` se hacen directo. **Precio, descuento y moneda
+van siempre con tarjeta** (alimentan compras y reposición). Si ya existe un precio de ese
+proveedor para el producto y la cantidad mínima, edítalo en lugar de crear otro. El
+proveedor de un precio existente no se cambia: crea uno nuevo.
+
 ## Conversaciones modelo
 
 **1.** Usuario: «¿Qué RFQ tengo pendientes?» → `search_purchase_orders(kind=rfq)`.

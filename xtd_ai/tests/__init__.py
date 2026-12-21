@@ -37,3 +37,4 @@ from . import test_discovery
 from . import test_chat_attachment_reread
 from . import test_stt
 from . import test_records_partner_category
+from . import test_write_whitelist

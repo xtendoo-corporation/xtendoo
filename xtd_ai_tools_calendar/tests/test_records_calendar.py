@@ -20,7 +20,7 @@ class TestRecordsCalendar(XtdAiRecordsCase):
         cls.guest = env["res.partner"].create(
             {"name": "Invitado Externo SL", "email": "invitado@example.com"}
         )
-        cls.organizer.sudo().tz = "Europe/Madrid"
+        cls.organizer.tz = "Europe/Madrid"
 
     def setUp(self):
         super().setUp()

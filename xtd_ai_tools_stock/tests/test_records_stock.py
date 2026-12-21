@@ -102,7 +102,7 @@ class TestRecordsStock(XtdAiRecordsCase):
         res = self.create_rec(self.keeper, "stock.picking", [("origin", "X")])
         self.assert_error(res)
         for state in ("done", "cancel"):
-            self.picking.sudo().state = state
+            self.picking.state = state
             res = self.update_rec(
                 self.keeper, "stock.picking", self.picking, [("note", "x")]
             )
@@ -315,3 +315,20 @@ class TestRecordsStock(XtdAiRecordsCase):
         out = undo._xtd_ai_undo("stock.warehouse.orderpoint", rule.id)
         self.assertTrue(out["undone"], out)
         self.assertFalse(rule.exists())
+
+    def test_picking_of_another_company_is_out_of_reach(self):
+        wh2 = self.env["stock.warehouse"].search(
+            [("company_id", "=", self.company2.id)], limit=1
+        )
+        if not wh2:
+            self.skipTest("no warehouse in the second company")
+        other = self.env["stock.picking"].create(
+            {
+                "picking_type_id": wh2.out_type_id.id,
+                "location_id": wh2.lot_stock_id.id,
+                "location_dest_id": self.env.ref("stock.stock_location_customers").id,
+            }
+        )
+        res = self.update_rec(self.keeper, "stock.picking", other, [("note", "x")])
+        self.assert_error(res)
+        self.assertFalse(other.note)
