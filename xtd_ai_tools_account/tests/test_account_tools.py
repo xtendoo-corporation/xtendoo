@@ -60,6 +60,29 @@ class TestAccountTools(XtdAiAccountCase):
     # ------------------------------------------------------------------
     # Search / get
     # ------------------------------------------------------------------
+    def test_search_has_attachment_filter(self):
+        with_pdf = self.make_move("in_invoice", self.vendor, 10, "2026-07-31", post=False)
+        without = self.make_move("in_invoice", self.vendor, 20, "2026-07-31", post=False)
+        self.env["ir.attachment"].create(
+            {
+                "name": "factura.pdf",
+                "raw": b"%PDF-1.4",
+                "res_model": "account.move",
+                "res_id": with_pdf.id,
+            }
+        )
+        run, _token = self.start_run(self.biller)
+
+        def ids(**args):
+            result = self.agent_call(self.biller, run, "search_invoices", args)
+            self.assertEqual(result["status"], "ok", result)
+            return {row["id"] for row in result["data"]["items"]}
+
+        base = {"move_type": "vendor_bill", "state": "draft"}
+        self.assertEqual(ids(**base, has_attachment=True), {with_pdf.id})
+        self.assertEqual(ids(**base, has_attachment=False), {without.id})
+        self.assertEqual(ids(**base), {with_pdf.id, without.id})
+
     def test_search_filters(self):
         invoice = self.make_move("out_invoice", self.customer, 100, "2026-07-31")
         draft = self.make_move(
