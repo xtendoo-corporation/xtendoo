@@ -55,6 +55,15 @@ class XtdAiRun(models.Model):
     finished_at = fields.Datetime()
     error = fields.Char()
     record_refs = fields.Json(help="Records returned by the tools during the run.")
+    allowed_tools = fields.Json(
+        help="Extension point (e.g. user skills): when set, the run only sees the "
+        "core tools plus these tool names. It can only reduce what the user sees; "
+        "it never grants a tool, a right or a level."
+    )
+    tool_call_limit = fields.Integer(
+        help="Extension point: lower cap of tool calls for this run (never above "
+        "xtd_ai.max_tool_calls_per_run). 0: the global cap."
+    )
     external_text = fields.Boolean(
         help="A tool of this run returned text written outside the company (web "
         "form, incoming email, portal): every later write of the run is a card."
@@ -100,6 +109,18 @@ class XtdAiRun(models.Model):
         if not set(run._xtd_ai_cids()) <= set(user.company_ids.ids):
             fail("company_not_allowed", 403, -32003, "Company not allowed")
         return True
+
+    def _xtd_ai_inherited_vals(self):
+        """Values a continuation run (after the user confirms a card) inherits
+        from this run. Extended by modules that restrict a run."""
+        self.ensure_one()
+        run = self.sudo()
+        vals = {}
+        if run.allowed_tools:
+            vals["allowed_tools"] = list(run.allowed_tools)
+        if run.tool_call_limit:
+            vals["tool_call_limit"] = run.tool_call_limit
+        return vals
 
     def _xtd_ai_cids(self):
         self.ensure_one()

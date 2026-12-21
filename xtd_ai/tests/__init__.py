@@ -2,6 +2,7 @@ from . import test_schema
 from . import test_token
 from . import test_http
 from . import test_mcp
+from . import test_run_restrictions
 from . import test_write_flow
 from . import test_guards
 from . import test_common_tools

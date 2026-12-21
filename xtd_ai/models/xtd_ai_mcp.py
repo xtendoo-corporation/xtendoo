@@ -316,6 +316,8 @@ class XtdAiMcp(models.AbstractModel):
             .get_param("xtd_ai.max_tool_calls_per_run", DEFAULT_MAX_TOOL_CALLS)
             or DEFAULT_MAX_TOOL_CALLS
         )
+        if run.tool_call_limit:
+            limit = min(limit, run.tool_call_limit)
         if run._xtd_ai_count_tool_call() > limit:
             finish_audit("tool_call", "denied", "tool_call_limit")
             raise XtdAiRpcError(409, -32004, "Tool call limit exceeded")
