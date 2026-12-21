@@ -43,6 +43,14 @@ class XtdAiRecordsCase(XtdAiCase):
             .action_confirm()
         )
 
+    def preview(self, result):
+        """The preview (summary, lines, duplicates) stored in the card."""
+        self.assertEqual(result["status"], "pending_confirmation", result)
+        action = (
+            self.env["xtd.ai.pending_action"].sudo().browse(result["pending_action_id"])
+        )
+        return action.preview
+
     def assert_error(self, result, code=None):
         self.assertEqual(result["status"], "error", result)
         if code:

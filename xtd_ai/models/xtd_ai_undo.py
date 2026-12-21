@@ -86,14 +86,14 @@ class XtdAiUndo(models.AbstractModel):
         for model, field in usages:
             if model not in self.env:
                 continue
-            try:
-                used = (
-                    self.env[model]
-                    .with_context(active_test=False)
-                    .search_count([(field, "in", tag.ids)], limit=1)
-                )
-            except AccessError:
-                continue
+            # sudo: only a count, to know if records the user cannot see carry
+            # the label (deleting it would strip it from them)
+            used = (
+                self.env[model]
+                .sudo()
+                .with_context(active_test=False)
+                .search_count([(field, "in", tag.ids)], limit=1)
+            )
             if used:
                 return self.env._("La etiqueta ya se usa en otros registros.")
         return None
