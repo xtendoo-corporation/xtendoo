@@ -18,6 +18,7 @@ TARGET_JSON_BYTES = 256 * 1024  # the sender trims the oldest messages above thi
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_FILES = 10
 MAX_TOTAL_BYTES = 25 * 1024 * 1024
+DAILY_LIMIT = 30  # suggestions a day, both ends
 MAX_SUGGESTION = 4000
 MAX_MESSAGES = 200
 MAX_BODY = 20000

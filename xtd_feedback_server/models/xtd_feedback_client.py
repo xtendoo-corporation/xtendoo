@@ -39,7 +39,15 @@ class XtdFeedbackClient(models.Model):
     previous_valid_until = fields.Datetime(
         string="Token anterior válido hasta", readonly=True, copy=False
     )
-    daily_limit = fields.Integer(string="Máximo por día", default=30, required=True)
+    daily_limit = fields.Integer(
+        string="Máximo por día", default=protocol.DAILY_LIMIT, required=True
+    )
+    max_storage_mb = fields.Integer(
+        string="Máximo guardado (MB)",
+        default=500,
+        required=True,
+        help="Espacio que pueden ocupar sus envíos hasta que se borran.",
+    )
     allowed_ips = fields.Char(
         string="IP permitidas",
         help="Direcciones o redes separadas por comas. Vacío: cualquiera.",
@@ -53,6 +61,10 @@ class XtdFeedbackClient(models.Model):
     )
     _daily_limit_positive = models.Constraint(
         "CHECK(daily_limit > 0)", "El máximo por día debe ser mayor que cero."
+    )
+
+    _max_storage_positive = models.Constraint(
+        "CHECK(max_storage_mb > 0)", "El máximo guardado debe ser mayor que cero."
     )
 
     @api.constrains("allowed_ips")
