@@ -31,7 +31,8 @@ def _changes_schema(toolbox, operation):
             "value": {
                 "type": "string",
                 "description": (
-                    "Valor como texto: número con punto, fecha AAAA-MM-DD, sí/no, "
+                    "Valor como texto: número con punto, fecha AAAA-MM-DD (con hora, "
+                    "AAAA-MM-DD HH:MM), sí/no, "
                     "nombre o id para relaciones; listas separadas por comas "
                     "(«+X» añade, «-X» quita). Vacío para borrar el valor."
                 ),
@@ -111,9 +112,13 @@ class XtdAiToolboxRecords(models.AbstractModel):
         title="Crear registro",
         description=(
             "Crea un registro permitido: productos (product.template; antes "
-            "search_products), tareas (project.task), partes de horas PROPIOS "
-            "(account.analytic.line) y gastos PROPIOS (hr.expense), según lo "
-            "instalado. Pasa los campos en `values` como pares campo/valor. Si "
+            "search_products), tareas y proyectos (project.task, project.project), "
+            "partes de horas PROPIOS (account.analytic.line), gastos PROPIOS "
+            "(hr.expense), eventos de calendario PROPIOS (calendar.event), reglas "
+            "de reabastecimiento (stock.warehouse.orderpoint), precios de proveedor "
+            "(product.supplierinfo) y etiquetas (crm.tag, project.tags, "
+            "res.partner.category), según lo instalado. Pasa los campos en `values` "
+            "como pares campo/valor. Si "
             "puede estar repetido, lleva impuestos o es un gasto, queda una "
             "tarjeta para confirmar; si no, se crea y el usuario puede deshacerlo. "
             "Carga antes la skill del área."
@@ -166,6 +171,8 @@ class XtdAiToolboxRecords(models.AbstractModel):
         level = policy._xtd_ai_level(spec.get("create_class") or "create_master")
         if any(i["risk"] == "money" for i in info.values()):
             level = max_level(level, policy._xtd_ai_level("edit_money"))
+        for op_class in registry._xtd_ai_op_classes(spec, self.env[model], vals, info):
+            level = max_level(level, policy._xtd_ai_level(op_class))
         if registry._xtd_ai_duplicates(model, spec, vals):
             level = max_level(level, "N2")
         if self._xtd_ai_record_attachment(model, args):
@@ -226,9 +233,11 @@ class XtdAiToolboxRecords(models.AbstractModel):
         description=(
             "Modifica campos permitidos de un registro existente: productos, "
             "contactos (no bancos ni datos fiscales sin tarjeta), oportunidades "
-            "abiertas (crm.lead), tareas y partes de horas propios, gastos "
-            "propios en borrador y borradores de pedidos, facturas, asientos y "
-            "sus líneas (solo en borrador). Usa el "
+            "abiertas (crm.lead), tareas, proyectos y partes de horas propios, "
+            "gastos propios en borrador, eventos de calendario propios, albaranes "
+            "abiertos (fecha, origen, nota, seguimiento), reglas de "
+            "reabastecimiento, precios de proveedor y borradores de pedidos, "
+            "facturas, asientos y sus líneas (solo en borrador). Usa el "
             "id que devuelven get_* o search_*. Los cambios de bajo riesgo se "
             "hacen y el usuario puede deshacerlos; precios, descuentos altos, "
             "impuestos, NIF y email piden confirmación con «antes → después». "
@@ -333,6 +342,8 @@ class XtdAiToolboxRecords(models.AbstractModel):
         policy = self.env["xtd.ai.policy"]
         money = any(i["risk"] == "money" for i in info.values())
         level = policy._xtd_ai_level("edit_money" if money else "edit_low")
+        for op_class in registry._xtd_ai_op_classes(spec, record, vals, info):
+            level = max_level(level, policy._xtd_ai_level(op_class))
         if registry._xtd_ai_duplicates(model, spec, vals, record):
             level = max_level(level, "N2")
         if registry._xtd_ai_is_external(model, record):

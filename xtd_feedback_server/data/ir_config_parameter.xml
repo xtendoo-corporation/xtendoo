@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="param_model" model="ir.config_parameter">
+        <field name="key">xtd_feedback_server.model</field>
+        <field name="value">claude-sonnet-5-6</field>
+    </record>
+    <!-- USD per month -->
+    <record id="param_monthly_budget" model="ir.config_parameter">
+        <field name="key">xtd_feedback_server.monthly_budget</field>
+        <field name="value">10</field>
+    </record>
+</odoo>

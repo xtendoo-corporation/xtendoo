@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_xtd_ai_write_catalog_form" model="ir.ui.view">
+        <field name="name">xtd.ai.write.catalog.form</field>
+        <field name="model">xtd.ai.write.catalog</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" string="Qué puede escribir la IA">
+                <sheet>
+                    <field name="content" readonly="1" />
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_xtd_ai_write_catalog" model="ir.actions.server">
+        <field name="name">Qué puede escribir la IA</field>
+        <field name="model_id" ref="model_xtd_ai_write_catalog" />
+        <field name="state">code</field>
+        <field name="code">action = model.action_open()</field>
+    </record>
+</odoo>

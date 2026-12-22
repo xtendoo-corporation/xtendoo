@@ -366,6 +366,7 @@ class XtdAiChatController(http.Controller):
             "forced": forced,
             "confirm_writes": True if forced else bool(env.user.xtd_ai_confirm_writes),
             "voice": env["xtd.ai.stt"]._xtd_ai_stt_available(),
+            "feedback": env["xtd.ai.feedback"]._xtd_ai_feedback_enabled(),
         }
 
     # ------------------------------------------------------------------
@@ -552,6 +553,7 @@ class XtdAiChatController(http.Controller):
         company_ids=None,
         attachment_ids=None,
         screen=None,
+        skill=None,
     ):
         env = self._env()
         # Companies active in the web client's company switcher. jsonrpc routes do not
@@ -587,7 +589,7 @@ class XtdAiChatController(http.Controller):
         # gateway API (CONTRACT §14): validates owner, conversation, type, size;
         # the screen context is checked against the user's rights there too.
         run, token = conversations._xtd_ai_start_run(
-            text, attachment_ids=ids or None, screen=screen
+            text, attachment_ids=ids or None, screen=screen, skill=skill
         )
         return self._dispatch(env, run, token)
 

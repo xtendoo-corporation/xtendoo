@@ -58,6 +58,17 @@ class XtdAiRecordRegistry(models.AbstractModel):
                 "type": {"risk": "forbidden"},
             },
         }
+        specs["crm.tag"] = {
+            "label": self.env._("etiqueta de oportunidad"),
+            "skill": "crm",
+            "create": True,
+            "update": False,
+            "create_class": "create_master",
+            "undo_create": True,
+            "duplicates": [("name", "=ilike")],
+            "check": "_xtd_ai_check_tag",
+            "fields": self._xtd_ai_tag_fields(),
+        }
         return specs
 
     @api.model

@@ -31,4 +31,20 @@
     sequence="30"
     groups="group_xtd_ai_manager"
   />
+    <menuitem
+    id="menu_xtd_ai_write_catalog"
+    name="Qué puede escribir la IA"
+    parent="menu_xtd_ai_root"
+    action="action_xtd_ai_write_catalog"
+    sequence="40"
+    groups="group_xtd_ai_manager"
+  />
+    <menuitem
+    id="menu_xtd_ai_feedback"
+    name="Sugerencias de mejora"
+    parent="menu_xtd_ai_root"
+    action="action_xtd_ai_feedback"
+    sequence="50"
+    groups="group_xtd_ai_manager"
+  />
 </odoo>

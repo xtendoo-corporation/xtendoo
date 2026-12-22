@@ -26,4 +26,20 @@
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
     </record>
+    <record id="cron_xtd_ai_feedback_send" model="ir.cron">
+        <field name="name">AI agent: send improvement suggestions</field>
+        <field name="model_id" ref="model_xtd_ai_feedback" />
+        <field name="state">code</field>
+        <field name="code">model._xtd_ai_cron_feedback_send()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">hours</field>
+    </record>
+    <record id="cron_xtd_ai_feedback_retention" model="ir.cron">
+        <field name="name">AI agent: purge old improvement suggestions</field>
+        <field name="model_id" ref="model_xtd_ai_feedback" />
+        <field name="state">code</field>
+        <field name="code">model._xtd_ai_cron_feedback_retention()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
 </odoo>

@@ -254,7 +254,15 @@ class XtdAiConversation(models.Model):
         message = self._xtd_ai_last_user_message()
         return bool(message.attachment_ids or message.record_attachment_ids)
 
-    def _xtd_ai_start_run(self, text, attachment_ids=None, screen=None, auto=False):
+    def _xtd_ai_start_run(
+        self,
+        text,
+        attachment_ids=None,
+        screen=None,
+        auto=False,
+        skill=None,
+        run_vals=None,
+    ):
         """Store the user message, create the run and mint its token.
 
         Call it on a conversation record, or on the empty model to use the
@@ -270,6 +278,11 @@ class XtdAiConversation(models.Model):
         ``auto`` marks the message as written by the system (continuation after a
         confirmation, see ``_xtd_ai_continue_after``): it is hidden in the chat.
 
+        ``skill`` is an opaque request that a module can resolve with
+        ``_xtd_ai_apply_skill`` (user skills, ``/command``); without such a module
+        it is refused. ``run_vals`` are extra values of the run, only for internal
+        callers (continuations): never taken from a client.
+
         :returns: ``(run, token)`` where ``run`` is an ``xtd.ai.run`` record
             (state ``queued``) and ``token`` the ``xtdai1`` string. The token
             must only be sent to the AI service and never stored or logged.
@@ -284,7 +297,7 @@ class XtdAiConversation(models.Model):
             raise UserError(_("La conversación está cerrada."))
         text = (text or "").strip()
         attachments = conversation._xtd_ai_check_attachments(attachment_ids)
-        if not text and not attachments:
+        if not text and not attachments and not skill:
             raise UserError(_("El mensaje está vacío."))
         if len(text) > MAX_TEXT:
             raise UserError(
@@ -315,8 +328,17 @@ class XtdAiConversation(models.Model):
             user.company_id.id
         ]
         jti = self.env["xtd.ai.token"]._xtd_ai_new_jti()
+        title = text
+        message_vals = {}
+        run_vals = dict(run_vals or {})
+        if skill:
+            title, text, skill_run_vals, message_vals = (
+                conversation._xtd_ai_apply_skill(skill, text)
+            )
+            run_vals.update(skill_run_vals)
         if not conversation_su.message_ids:
-            conversation_su.name = (text or attachments[0].name).replace("\n", " ")[:60]
+            name = title or attachments[0].name
+            conversation_su.name = name.replace("\n", " ")[:60]
         self.env["xtd.ai.message"].sudo().create(
             {
                 "conversation_id": conversation.id,
@@ -325,6 +347,7 @@ class XtdAiConversation(models.Model):
                 "attachment_ids": [Command.set(attachments.ids)],
                 "screen": self._xtd_ai_screen(screen),
                 "auto": bool(auto),
+                **message_vals,
             }
         )
         run = (
@@ -337,6 +360,7 @@ class XtdAiConversation(models.Model):
                     "jti": jti,
                     "company_id": cids[0],
                     "cids": cids,
+                    **run_vals,
                 }
             )
         )
@@ -345,6 +369,16 @@ class XtdAiConversation(models.Model):
         )
         # Return the run in the caller's environment (read-only for the user).
         return run.with_env(self.env), token
+
+    def _xtd_ai_apply_skill(self, skill, text):
+        """Extension point of ``_xtd_ai_start_run`` for ``/command`` skills.
+
+        :returns: ``(title, text, run_vals, message_vals)``: the conversation title
+            when it is the first message, the text of the user message and the
+            extra values of the run and the message.
+        """
+        self.ensure_one()
+        raise UserError(_("Las skills de usuario no están disponibles."))
 
     def _xtd_ai_auto_continuations(self):
         """Automatic continuations since the last message the user wrote."""
@@ -406,7 +440,7 @@ class XtdAiConversation(models.Model):
             label=action._xtd_ai_confirmed_label(),
         )
         return self.with_context(allowed_company_ids=cids)._xtd_ai_start_run(
-            text, auto=True
+            text, auto=True, run_vals=action.run_id._xtd_ai_inherited_vals()
         )
 
     @api.model

@@ -37,4 +37,13 @@
         <field name="key">xtd_ai.policy.discount_threshold</field>
         <field name="value">15</field>
     </record>
+    <!-- «Sugerencia de mejora»: on by default; switching it off stores "False" -->
+    <record id="param_feedback_enabled" model="ir.config_parameter">
+        <field name="key">xtd_ai.feedback_enabled</field>
+        <field name="value">True</field>
+    </record>
+    <record id="param_feedback_url" model="ir.config_parameter">
+        <field name="key">xtd_ai.feedback_url</field>
+        <field name="value">https://www.xtendoo.es</field>
+    </record>
 </odoo>

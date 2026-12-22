@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<templates xml:space="preserve">
+    <t t-name="xtd_ai_user_skill.ChatConversation" t-inherit="xtd_ai.ChatConversation" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_xtd_ai_inputbar')]" position="before">
+            <div
+                t-if="skillSuggestions.length"
+                class="o_xtd_ai_skill_menu list-group shadow-sm"
+                role="listbox"
+            >
+                <t t-foreach="skillSuggestions" t-as="skill" t-key="skill.command">
+                    <button
+                        type="button"
+                        role="option"
+                        t-attf-class="list-group-item list-group-item-action py-1 #{skill_index === skillUi.index ? 'active' : ''}"
+                        t-on-mousedown.prevent="() => pickSkill(skill)"
+                    >
+                        <span class="fw-bold">/<t t-esc="skill.command" /></span>
+                        <small class="ms-2" t-esc="skill.name" />
+                        <small t-if="!skill.mine" class="ms-1 badge text-bg-secondary">compartida</small>
+                        <div t-if="skill.description" class="small text-truncate" t-esc="skill.description" />
+                    </button>
+                </t>
+            </div>
+        </xpath>
+        <xpath expr="//SafeText[@text='message.body']" position="after">
+            <div t-if="message.skill" class="o_xtd_ai_skill_chip small text-muted">
+                <i class="fa fa-bolt" />
+                Skill «<t t-esc="message.skill.name" />» v<t t-esc="message.skill.version" />
+            </div>
+        </xpath>
+    </t>
+</templates>

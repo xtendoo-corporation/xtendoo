@@ -34,6 +34,9 @@ Model spec keys:
 - ``defaults``: registry method ``f(vals) -> dict`` with values the tool sets
   on create whatever the agent says (e.g. the task is assigned to the user);
   they are code, never arguments, so they may be fields the agent cannot fill.
+- ``op_class``: registry method ``f(record_or_empty, vals) -> str | None`` giving
+  a policy class the change needs on top of the generic one (e.g. editing the
+  time of an event with guests sends them an update).
 - ``external``: registry method ``f(record) -> bool``: the record holds text
   written outside the company (web form, incoming email). Any write on it is a
   card, and reading it brakes the rest of the run (§6.1).
@@ -47,11 +50,15 @@ Model spec keys:
   a numeric value above it is ``money``), ``create`` / ``update`` (False to
   restrict it to one of the tools), ``domain`` (for relational values),
   ``domain_record`` (registry method ``f(record_or_none) -> list`` added to it),
-  ``required`` (on create), ``max_length``.
+  ``required`` (on create), ``max_length``, ``op_class`` (policy class the
+  change needs on top of the generic one, e.g. ``send_external`` for a field
+  that makes Odoo send invitations).
 """
 
 import re
 from datetime import date, datetime
+
+import pytz
 
 from odoo import Command, api, models
 from odoo.exceptions import AccessError
@@ -178,6 +185,19 @@ class XtdAiRecordRegistry(models.AbstractModel):
                     "credit_limit": {"risk": "forbidden"},
                 },
             },
+            "res.partner.category": {
+                "label": self.env._("etiqueta de contacto"),
+                "skill": "contactos",
+                # tags are created, never renamed or deleted (that changes every
+                # contact that carries them)
+                "create": True,
+                "update": False,
+                "create_class": "create_master",
+                "undo_create": True,
+                "duplicates": [("name", "=ilike")],
+                "check": "_xtd_ai_check_tag",
+                "fields": self._xtd_ai_tag_fields(),
+            },
             "product.template": {
                 "label": self.env._("producto"),
                 "skill": "productos",
@@ -257,6 +277,27 @@ class XtdAiRecordRegistry(models.AbstractModel):
                 },
             },
         }
+
+    @api.model
+    def _xtd_ai_tag_fields(self):
+        """Fields of a label model (``crm.tag``, ``project.tags``...)."""
+        return {
+            "name": {"label": self.env._("Nombre"), "risk": "low", "required": True},
+            "color": {"label": self.env._("Color (0-11)"), "risk": "low"},
+        }
+
+    @api.model
+    def _xtd_ai_check_tag(self, tag, vals):
+        name = vals.get("name")
+        if name and not name.strip():
+            raise XtdAiToolError(
+                "validation", self.env._("La etiqueta necesita un nombre.")
+            )
+        color = vals.get("color")
+        if color is not None and not 0 <= color <= 11:
+            raise XtdAiToolError(
+                "validation", self.env._("El color debe estar entre 0 y 11.")
+            )
 
     # -- domains and effects of the base specs ---------------------------
     @api.model
@@ -454,6 +495,7 @@ class XtdAiRecordRegistry(models.AbstractModel):
                 "label": fspec.get("label") or fname,
                 "risk": risk,
                 "value": value,
+                "op_class": fspec.get("op_class"),
             }
         if not record:
             missing = [
@@ -543,12 +585,29 @@ class XtdAiRecordRegistry(models.AbstractModel):
                     return key, key
             raise bad(self.env._("valores posibles: %s.", ", ".join(map(str, options))))
         if ftype in ("date", "datetime"):
+            clock = ftype == "datetime" and re.fullmatch(
+                r"(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})", str(text)
+            )
             try:
+                if clock:
+                    # date and time, in the user's time zone (stored as UTC)
+                    local = datetime.combine(
+                        date.fromisoformat(clock[1]),
+                        datetime.min.time(),
+                    ).replace(hour=int(clock[2]), minute=int(clock[3]))
+                    moment = self._xtd_ai_local_to_utc(local)
+                    return moment, str(moment)
                 if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(text)):
                     raise ValueError
                 day = date.fromisoformat(str(text))
             except ValueError:
-                raise bad(self.env._("fecha en formato AAAA-MM-DD.")) from None
+                raise bad(
+                    self.env._(
+                        "fecha en formato AAAA-MM-DD (con hora: AAAA-MM-DD HH:MM)."
+                    )
+                    if ftype == "datetime"
+                    else self.env._("fecha en formato AAAA-MM-DD.")
+                ) from None
             if ftype == "datetime":
                 moment = datetime.combine(day, datetime.min.time()).replace(hour=12)
                 return moment, str(moment)
@@ -574,6 +633,31 @@ class XtdAiRecordRegistry(models.AbstractModel):
                     ids.add(target.id)
             return [Command.set(sorted(ids))], sorted(ids)
         raise bad(self.env._("este tipo de campo no se puede editar."))
+
+    @api.model
+    def _xtd_ai_local_to_utc(self, local):
+        """Naive datetime in the user's time zone -> naive UTC datetime."""
+        tz = pytz.timezone(self.env.user.tz or "UTC")
+        return tz.localize(local).astimezone(pytz.utc).replace(tzinfo=None)
+
+    @api.model
+    def _xtd_ai_calendar_synced(self):
+        """The user's calendar is synchronised with Google or Outlook: those
+        services email the guests themselves and Odoo cannot stop them."""
+        user = self.env.user
+        # sudo: tokens of the user's own settings, only to know if they exist
+        user_su = user.sudo()
+        for module, token in (
+            ("google", "google_calendar_rtoken"),
+            ("microsoft", "microsoft_calendar_token"),
+        ):
+            if (
+                token in user_su._fields
+                and user_su[token]
+                and getattr(user, f"_get_{module}_sync_status")() == "sync_active"
+            ):
+                return True
+        return False
 
     @api.model
     def _xtd_ai_resolve_value(self, field, fspec, text, model, record=None):
@@ -703,6 +787,17 @@ class XtdAiRecordRegistry(models.AbstractModel):
             and "message_ids" in self.env[model]._fields
             and self._xtd_ai_has_access(model, "write")
         )
+
+    @api.model
+    def _xtd_ai_op_classes(self, spec, record, vals, info):
+        """Extra policy classes of a change: declared by its fields and by the
+        model (``op_class``)."""
+        classes = {item["op_class"] for item in info.values() if item.get("op_class")}
+        if spec.get("op_class"):
+            extra = getattr(self, spec["op_class"])(record, vals)
+            if extra:
+                classes.add(extra)
+        return classes
 
     @api.model
     def _xtd_ai_effects(self, spec, record, vals):

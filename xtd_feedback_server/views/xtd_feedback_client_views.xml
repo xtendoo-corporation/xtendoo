@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_xtd_feedback_client_list" model="ir.ui.view">
+        <field name="name">xtd.feedback.client.list</field>
+        <field name="model">xtd.feedback.client</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="partner_id" />
+                <field name="token_prefix" />
+                <field name="last_seen" />
+                <field name="last_version" />
+                <field name="daily_limit" />
+            </list>
+        </field>
+    </record>
+    <record id="view_xtd_feedback_client_form" model="ir.ui.view">
+        <field name="name">xtd.feedback.client.form</field>
+        <field name="model">xtd.feedback.client</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+                        name="action_new_token"
+                        type="object"
+                        string="Generar token"
+                        class="btn-primary"
+                        invisible="token_prefix"
+                    />
+                    <button
+                        name="action_new_token"
+                        type="object"
+                        string="Cambiar token"
+                        invisible="not token_prefix"
+                        confirm="El token actual seguirá valiendo 7 días. ¿Generar uno nuevo?"
+                    />
+                    <button
+                        name="action_revoke_tokens"
+                        type="object"
+                        string="Anular tokens"
+                        invisible="not token_prefix"
+                        confirm="El cliente dejará de poder enviar sugerencias ahora mismo. ¿Continuar?"
+                    />
+                </header>
+                <sheet>
+                    <widget
+                        name="web_ribbon"
+                        title="Archivado"
+                        bg_color="text-bg-danger"
+                        invisible="active"
+                    />
+                    <group>
+                        <group>
+                            <field name="active" invisible="1" />
+                            <field name="name" />
+                            <field name="partner_id" />
+                            <field name="daily_limit" />
+                            <field name="allowed_ips" />
+                        </group>
+                        <group>
+                            <field name="token_prefix" />
+                            <field name="previous_valid_until" />
+                            <field name="last_seen" />
+                            <field name="last_version" />
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_xtd_feedback_client" model="ir.actions.act_window">
+        <field name="name">Clientes con sugerencias IA</field>
+        <field name="res_model">xtd.feedback.client</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

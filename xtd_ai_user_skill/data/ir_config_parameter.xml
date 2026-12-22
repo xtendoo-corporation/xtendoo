@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="param_user_skills_enabled" model="ir.config_parameter">
+        <field name="key">xtd_ai.user_skills_enabled</field>
+        <field name="value">True</field>
+    </record>
+    <record id="param_user_skill_max_chars" model="ir.config_parameter">
+        <field name="key">xtd_ai.user_skill.max_chars</field>
+        <field name="value">4000</field>
+    </record>
+    <record id="param_user_skill_max_runs_day" model="ir.config_parameter">
+        <field name="key">xtd_ai.user_skill.max_runs_day</field>
+        <field name="value">50</field>
+    </record>
+</odoo>

@@ -31,6 +31,7 @@ DEFAULT_WINDOW_MINUTES = 120
 # Users without the right to delete get the closest thing they may do: cancel the
 # draft quotation, archive the contact or opportunity (still their own rights).
 UNLINK_FALLBACKS = {
+    "res.partner.category": "archive",
     "sale.order": "cancel",
     "res.partner": "archive",
     "crm.lead": "archive",
@@ -67,6 +68,37 @@ class XtdAiUndo(models.AbstractModel):
             return timedelta(minutes=DEFAULT_WINDOW_MINUTES)
 
     @api.model
+    def _xtd_ai_undo_models(self):
+        """Models whose creations can be undone: the base ones plus those a
+        bridge registers with ``undo_create`` (and a ``_xtd_ai_undo_reason_*``)."""
+        specs = self.env["xtd.ai.record.registry"]._xtd_ai_specs()
+        return UNDO_MODELS + tuple(
+            model
+            for model, spec in specs.items()
+            if spec.get("undo_create") and model not in UNDO_MODELS
+        )
+
+    @api.model
+    def _xtd_ai_undo_reason_tag(self, tag, usages):
+        """Reason for a label (``usages``: ``[(model, field)]`` that carry it)."""
+        if "active" in tag._fields and not tag.active:
+            return self.env._("La etiqueta ya está archivada.")
+        for model, field in usages:
+            if model not in self.env:
+                continue
+            # sudo: only a count, to know if records the user cannot see carry
+            # the label (deleting it would strip it from them)
+            used = (
+                self.env[model]
+                .sudo()
+                .with_context(active_test=False)
+                .search_count([(field, "in", tag.ids)], limit=1)
+            )
+            if used:
+                return self.env._("La etiqueta ya se usa en otros registros.")
+        return None
+
+    @api.model
     def _xtd_ai_undo_reason(self, record, since=None):
         """Why ``record`` cannot be undone, or ``None`` if it can.
 
@@ -76,7 +108,7 @@ class XtdAiUndo(models.AbstractModel):
         user = self.env.user
         if self.env.su or self.env.context.get("xtd_ai_run"):
             return self.env._("Operación no permitida desde el agente.")
-        if record._name not in UNDO_MODELS:
+        if record._name not in self._xtd_ai_undo_models():
             return self.env._("Este tipo de registro no se puede deshacer.")
         record = record.exists()
         if not record:
@@ -93,9 +125,12 @@ class XtdAiUndo(models.AbstractModel):
             return self.env._("No lo ha creado el agente en esta petición.")
         if fields.Datetime.now() - record.create_date > self._xtd_ai_undo_window():
             return self.env._("Ha pasado demasiado tiempo para deshacerlo.")
-        return getattr(self, f"_xtd_ai_undo_reason_{record._name.replace('.', '_')}")(
-            record
+        checker = getattr(
+            self, f"_xtd_ai_undo_reason_{record._name.replace('.', '_')}", None
         )
+        if not checker:
+            return self.env._("Este tipo de registro no se puede deshacer.")
+        return checker(record)
 
     @api.model
     def _xtd_ai_undo_mode(self, record):
@@ -134,6 +169,9 @@ class XtdAiUndo(models.AbstractModel):
             if used:
                 return self.env._("Otros registros usan este contacto.")
         return None
+
+    def _xtd_ai_undo_reason_res_partner_category(self, tag):
+        return self._xtd_ai_undo_reason_tag(tag, [("res.partner", "category_id")])
 
     def _xtd_ai_undo_reason_sale_order(self, order):
         if order.state != "draft" or order.invoice_ids:
@@ -232,7 +270,7 @@ class XtdAiUndo(models.AbstractModel):
     @api.model
     def _xtd_ai_undo_state(self, model, res_id, since=None, line_ids=None):
         """``available``, ``undone`` or ``None`` (nothing to offer) for the chat."""
-        if model not in UNDO_MODELS or model not in self.env:
+        if model not in self._xtd_ai_undo_models() or model not in self.env:
             return None
         record = self.env[model].browse(res_id).exists()
         if not record:
@@ -256,7 +294,9 @@ class XtdAiUndo(models.AbstractModel):
         :raises: ``UserError`` when the record is already gone.
         """
         record = (
-            self.env[model].browse(res_id).exists() if model in UNDO_MODELS else None
+            self.env[model].browse(res_id).exists()
+            if model in self._xtd_ai_undo_models()
+            else None
         )
         if not record:
             raise UserError(self.env._("Ya no existe o no se puede deshacer."))
@@ -335,6 +375,12 @@ class XtdAiUndo(models.AbstractModel):
         record = self.env[model].browse(res_id).exists()
         if not record:
             return self.env._("Ya no existe.")
+        # a bridge may refuse (e.g. undoing it would notify guests again)
+        blocker = getattr(
+            self, f"_xtd_ai_undo_edit_reason_{model.replace('.', '_')}", None
+        )
+        if blocker and (reason := blocker(record)):
+            return reason
         try:
             record.check_access("write")
         except AccessError:

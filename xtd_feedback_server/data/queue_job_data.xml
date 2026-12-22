@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="channel_xtd_feedback" model="queue.job.channel">
+        <field name="name">xtd_feedback</field>
+        <field name="parent_id" ref="queue_job.channel_root" />
+    </record>
+    <record id="job_function_analyse" model="queue.job.function">
+        <field name="model_id" ref="model_xtd_feedback_submission" />
+        <field name="method">_xtd_feedback_job_analyse</field>
+        <field name="channel_id" ref="channel_xtd_feedback" />
+    </record>
+</odoo>

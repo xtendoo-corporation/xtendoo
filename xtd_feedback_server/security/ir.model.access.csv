@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_xtd_feedback_client_employee,xtd.feedback.client employee,model_xtd_feedback_client,base.group_user,1,0,0,0
+access_xtd_feedback_client_manager,xtd.feedback.client manager,model_xtd_feedback_client,group_xtd_feedback_manager,1,1,1,1
+access_xtd_feedback_submission_employee,xtd.feedback.submission employee,model_xtd_feedback_submission,base.group_user,1,0,0,0
+access_xtd_feedback_usage_manager,xtd.feedback.usage manager,model_xtd_feedback_usage,group_xtd_feedback_manager,1,0,0,0

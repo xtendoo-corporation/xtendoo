@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_xtd_ai_feedback_list" model="ir.ui.view">
+        <field name="name">xtd.ai.feedback.list</field>
+        <field name="model">xtd.ai.feedback</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date" string="Fecha" />
+                <field name="user_id" />
+                <field name="category" />
+                <field name="suggestion" />
+                <field name="remote_ref" />
+                <field
+                    name="state"
+                    widget="badge"
+                    decoration-success="state == 'sent'"
+                    decoration-warning="state == 'queued'"
+                    decoration-danger="state == 'error'"
+                />
+                <field name="error" optional="show" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_xtd_ai_feedback_form" model="ir.ui.view">
+        <field name="name">xtd.ai.feedback.form</field>
+        <field name="model">xtd.ai.feedback</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button
+                        name="action_xtd_ai_retry"
+                        type="object"
+                        string="Enviar ahora"
+                        invisible="state == 'sent'"
+                    />
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="user_id" />
+                            <field name="company_id" />
+                            <field name="category" />
+                            <field name="consent_date" />
+                        </group>
+                        <group>
+                            <field name="remote_ref" />
+                            <field name="sent_date" />
+                            <field name="attempts" />
+                            <field name="next_attempt" />
+                            <field name="error" />
+                        </group>
+                    </group>
+                    <group>
+                        <field name="suggestion" />
+                        <field name="pseudonymized" />
+                        <field name="edited" />
+                        <field name="attachment_ids" widget="many2many_tags" />
+                    </group>
+                    <notebook>
+                        <page string="Contenido enviado" name="payload">
+                            <field name="payload" />
+                            <field name="payload_hash" />
+                        </page>
+                        <page
+                            string="Correspondencias"
+                            name="mapping"
+                            groups="xtd_ai.group_xtd_ai_manager"
+                        >
+                            <p class="text-muted">
+                                Esta tabla se queda en tu Odoo: Xtendoo no la recibe.
+                            </p>
+                            <field name="mapping_text" />
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_xtd_ai_feedback" model="ir.actions.act_window">
+        <field name="name">Sugerencias de mejora</field>
+        <field name="res_model">xtd.ai.feedback</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

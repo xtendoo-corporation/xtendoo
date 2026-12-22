@@ -115,6 +115,13 @@
         >
                     <i class="fa fa-plus me-2" />Nueva conversación
                 </button>
+                <button
+          t-if="state.settings.feedback"
+          class="o_xtd_ai_feedback_item dropdown-item rounded"
+          t-on-click="onFeedback"
+        >
+                    <i class="fa fa-lightbulb-o me-2" />Sugerencia de mejora
+                </button>
                 <label
           class="o_xtd_ai_confirm_toggle form-check small m-0 px-2 py-1 d-flex align-items-start gap-2"
           t-att-title="confirmHelp"
@@ -340,10 +347,15 @@
                                 </div>
                             </div>
                         </div>
-                        <div
-              class="o_xtd_ai_date text-muted small"
-              t-esc="formatDate(message.date)"
-            />
+                        <div class="o_xtd_ai_date text-muted small">
+                            <span t-esc="formatDate(message.date)" />
+                            <button
+                t-if="message.role === 'assistant' and state.settings.feedback"
+                class="o_xtd_ai_feedback_link btn btn-sm btn-link p-0 ms-2 text-muted"
+                title="Enviar a Xtendoo una sugerencia de mejora sobre esta respuesta"
+                t-on-click="() => this.onFeedback(message)"
+              >Esto debería mejorar</button>
+                        </div>
                     </div>
                 </t>
                 <div

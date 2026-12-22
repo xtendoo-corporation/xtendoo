@@ -235,11 +235,25 @@ class XtdAiToolbox(models.AbstractModel):
 
     @api.model
     def _xtd_ai_visible_tools(self):
+        allowed = self._xtd_ai_run_allowed_tools()
         return {
             name: tool
             for name, tool in sorted(self._xtd_ai_tools().items())
-            if self._xtd_ai_tool_visible(tool)
+            if (allowed is None or tool.get("core") or name in allowed)
+            and self._xtd_ai_tool_visible(tool)
         }
+
+    @api.model
+    def _xtd_ai_run_allowed_tools(self):
+        """Tool names the current run is restricted to, or ``None`` (no
+        restriction). A restriction (e.g. a user skill) only removes tools from
+        what the user already sees: rights, policy and levels are untouched."""
+        run_id = self.env.context.get("xtd_ai_run")
+        if not run_id:
+            return None
+        # sudo: control record of the gateway
+        allowed = self.env["xtd.ai.run"].sudo().browse(run_id).allowed_tools
+        return set(allowed) if allowed else None
 
     @api.model
     def _xtd_ai_tool_descriptor(self, tool, deferred=False):

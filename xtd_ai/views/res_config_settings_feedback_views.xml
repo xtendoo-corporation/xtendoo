@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form_feedback" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.xtd.ai.feedback</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="xtd_ai.res_config_settings_view_form_xtd_ai" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='xtd_ai']" position="inside">
+                <block title="Sugerencias de mejora" groups="base.group_system">
+                    <setting
+                        help="Añade «Sugerencia de mejora» al chat. Cada usuario ve y edita lo que envía, y lo autoriza en cada envío. Lo recibe el personal de Xtendoo, que lo analiza con la IA de Anthropic para mejorar el asistente. Actívalo solo si tu empresa lo permite."
+                    >
+                        <field name="xtd_ai_feedback_enabled" />
+                    </setting>
+                    <setting
+                        string="Conexión con Xtendoo"
+                        help="El token lo da Xtendoo. Se guarda en el servidor y nunca se vuelve a mostrar. Sin él, las sugerencias quedan pendientes."
+                        invisible="not xtd_ai_feedback_enabled"
+                    >
+                        <div class="content-group">
+                            <div
+                                class="text-success"
+                                invisible="not xtd_ai_feedback_token_set"
+                            >
+                                <i class="fa fa-check" />
+                                Token configurado
+                            </div>
+                            <div class="row mt8">
+                                <label
+                                    for="xtd_ai_feedback_token_input"
+                                    class="col-lg-3"
+                                    string="Nuevo token"
+                                />
+                                <field
+                                    name="xtd_ai_feedback_token_input"
+                                    password="True"
+                                    autocomplete="off"
+                                />
+                            </div>
+                            <div class="row mt8">
+                                <label for="xtd_ai_feedback_url" class="col-lg-3" />
+                                <field name="xtd_ai_feedback_url" />
+                            </div>
+                            <div class="mt8">
+                                <button
+                                    name="action_xtd_ai_feedback_test"
+                                    type="object"
+                                    string="Probar conexión"
+                                    class="btn-secondary"
+                                />
+                                <button
+                                    name="action_xtd_ai_feedback_clear_token"
+                                    type="object"
+                                    string="Borrar token"
+                                    class="btn-link"
+                                    invisible="not xtd_ai_feedback_token_set"
+                                    confirm="¿Borrar el token de Xtendoo guardado?"
+                                />
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

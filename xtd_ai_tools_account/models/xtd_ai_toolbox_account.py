@@ -482,6 +482,13 @@ class XtdAiToolboxAccount(models.AbstractModel):
                     "type": "number",
                     "description": "Importe total máximo (con impuestos).",
                 },
+                "has_attachment": {
+                    "type": "boolean",
+                    "description": (
+                        "true: solo facturas con algún documento adjunto (p. ej. el "
+                        "PDF del proveedor); false: solo las que no tienen ninguno."
+                    ),
+                },
                 "company": _COMPANY,
                 "limit": {"type": "integer", "minimum": 1, "maximum": 200},
             }
@@ -524,6 +531,9 @@ class XtdAiToolboxAccount(models.AbstractModel):
             domain.append(("amount_total", ">=", args["min_amount"]))
         if "max_amount" in args:
             domain.append(("amount_total", "<=", args["max_amount"]))
+        if "has_attachment" in args:
+            operator = "!=" if args["has_attachment"] else "="
+            domain.append(("attachment_ids", operator, False))
         limit = self._xtd_ai_limit(args.get("limit"))
         moves = move_model.search(
             domain, limit=limit, order="invoice_date desc, id desc"

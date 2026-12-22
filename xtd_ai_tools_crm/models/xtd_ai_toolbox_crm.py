@@ -654,11 +654,13 @@ class XtdAiToolboxCrm(models.AbstractModel):
         scoped = self._xtd_ai_scoped(args)
         _partner, _user, vals = scoped._xtd_ai_opportunity_vals(args)
         lead = scoped.env["crm.lead"].create(vals)
+        # a probability of 0 is normal while the CRM has no won or lost history yet
+        # (Odoo cannot predict it): lost means archived, which `active` covers
         if (
             lead.type != "opportunity"
             or not lead.active
             or lead.stage_id.is_won
-            or lead.probability in (0, 100)
+            or lead.won_status != "pending"
         ):
             raise XtdAiDraftOnlyError(
                 self.env._("La oportunidad no ha quedado abierta.")
