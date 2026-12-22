@@ -15,6 +15,12 @@ from odoo.addons.xtd_ai.tools import XtdAiToolError, unlock, xtd_ai_tool
 
 from .xtd_ai_toolbox_stock import STOCK_GROUPS, _obj
 
+_QUANT = {
+    "type": "integer",
+    "minimum": 1,
+    "description": "Id de la línea de inventario (stock.quant).",
+}
+
 _PICKING = {
     "type": "string",
     "minLength": 1,
@@ -184,3 +190,57 @@ class XtdAiToolboxStock(models.AbstractModel):
         picking = self._xtd_ai_resolve("stock.picking", args["picking"])
         picking.check_access("read")
         return picking, self.env._("Validar")
+
+    # -- inventory adjustment: always the user's button (N3) ----------------
+    def _xtd_ai_counted_quant(self, quant_id):
+        quant = self.env["stock.quant"].search([("id", "=", quant_id)], limit=1)
+        if not quant:
+            raise XtdAiToolError(
+                "not_found", self.env._("No encuentro esa línea de inventario.")
+            )
+        quant.check_access("write")
+        if not quant.inventory_quantity_set:
+            raise XtdAiToolError(
+                "validation",
+                self.env._(
+                    "Esa línea no tiene recuento anotado: escribe antes la cantidad "
+                    "contada (update_record, stock.quant, inventory_quantity)."
+                ),
+            )
+        return quant
+
+    @xtd_ai_tool(
+        name="apply_inventory_count",
+        title="Aplicar ajuste de inventario",
+        description=(
+            "Abre una línea de inventario con recuento anotado para que el usuario "
+            "pulse «Aplicar». El agente nunca aplica el ajuste (mueve stock y "
+            "valoración). El recuento se anota antes con update_record "
+            "(stock.quant, inventory_quantity)."
+        ),
+        input_schema=_obj({"quant": _QUANT}, ["quant"]),
+        kind="draft",
+        skill="inventario",
+        groups=STOCK_GROUPS,
+        op_class="post",
+        preview="_xtd_ai_preview_apply_inventory_count",
+        handoff="_xtd_ai_handoff_apply_inventory_count",
+    )
+    def tool_apply_inventory_count(self, args):
+        # unreachable while «post» is fixed at N3: the handoff answers instead
+        raise XtdAiToolError(
+            "needs_user",
+            self.env._("El ajuste de inventario lo aplica el usuario en XTD."),
+        )
+
+    def _xtd_ai_preview_apply_inventory_count(self, args):
+        quant = self._xtd_ai_counted_quant(args["quant"])
+        return {
+            "summary": self.env._(
+                "Aplicar el recuento de %s", quant.product_id.display_name[:80]
+            ),
+            "lines": [],
+        }
+
+    def _xtd_ai_handoff_apply_inventory_count(self, args):
+        return self._xtd_ai_counted_quant(args["quant"]), self.env._("Aplicar")

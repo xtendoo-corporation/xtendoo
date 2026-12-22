@@ -24,6 +24,14 @@ WAVE_1 = {
     "res.partner.category": "xtd_ai",
     "project.project": "xtd_ai_tools_project",
 }
+WAVE_2 = {
+    "stock.quant": "xtd_ai_tools_stock",
+    "product.pricelist.item": "xtd_ai_tools_sale",
+    "mrp.production": "xtd_ai_tools_mrp",
+    "hr.leave": "xtd_ai_tools_hr_leave",
+    "helpdesk.ticket": "xtd_ai_tools_helpdesk",
+    "maintenance.request": "xtd_ai_tools_maintenance",
+}
 # relational values the agent may resolve even though the model is on a red line
 _ALLOWED_RED_LINE_TARGETS = ("res.users", "account.tax", "account.account")
 
@@ -65,7 +73,7 @@ class TestWriteWhitelist(XtdAiCase):
     def test_wave_1_models_are_registered_by_their_bridge(self):
         specs = self.env["xtd.ai.record.registry"]._xtd_ai_specs()
         installed = self.env["ir.module.module"]._installed()
-        for model, module in WAVE_1.items():
+        for model, module in (WAVE_1 | WAVE_2).items():
             if module not in installed:
                 continue  # each bridge is optional
             self.assertIn(model, specs, f"{model} ({module})")

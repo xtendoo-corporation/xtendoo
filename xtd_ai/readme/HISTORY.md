@@ -1,3 +1,16 @@
+## 19.0.2.17.0
+
+Ampliación de la lista de escritura (ola 2), cada una en el puente de su módulo:
+
+- Inventario: cantidad contada (`stock.quant`), siempre con tarjeta; aplicar el ajuste
+  es siempre botón del usuario (`apply_inventory_count`).
+- Ventas: reglas de tarifa (`product.pricelist.item`), siempre con tarjeta.
+- Fabricación (`xtd_ai_tools_mrp`): órdenes en borrador; confirmar o producir es botón
+  del usuario.
+- Ausencias (`xtd_ai_tools_hr_leave`): solicitud propia por días, siempre con tarjeta.
+- Soporte (`xtd_ai_tools_helpdesk`): crear y modificar tickets sin correos.
+- Mantenimiento (`xtd_ai_tools_maintenance`): crear peticiones.
+
 ## 19.0.2.16.0
 
 - «Sugerencia de mejora»: desde el menú del chat o bajo cada respuesta, el usuario

@@ -753,7 +753,9 @@ class XtdAiToolboxPurchase(models.AbstractModel):
         orderpoints = orderpoint_model.search(domain, order="product_id, id")
         result = []
         for orderpoint in orderpoints:
-            qty = orderpoint._get_qty_to_order()
+            # sudo: only the quantity; with mrp it reads manufacturing orders that
+            # a purchase user cannot see. Rules, vendor and RFQ keep user rights
+            qty = orderpoint.sudo()._get_qty_to_order()
             if qty > 0:
                 result.append((orderpoint, qty))
         if not result:
