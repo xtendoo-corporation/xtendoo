@@ -50,7 +50,7 @@ class ProjectTask(models.Model):
     xtd_fb_submission_ids = fields.One2many(
         "xtd.feedback.submission",
         "task_id",
-        groups="xtd_feedback_server.group_xtd_feedback_data",
+        groups="base.group_user",  # employees, never portal
     )
     xtd_fb_client_id = fields.Many2one(
         "xtd.feedback.client", string="Cliente que sugiere", index="btree_not_null"

@@ -95,12 +95,14 @@
                     <div class="o_xtd_ai_feedback_consent d-flex gap-2 mt-3">
                         <field name="consent" nolabel="1" />
                         <span class="o_xtd_ai_feedback_consent_text">
-                            Envío a Xtendoo esta sugerencia y lo que se muestra arriba,
-                            que puede contener datos de clientes, proveedores o
-                            empleados de mi empresa, para analizar y mejorar el
-                            asistente. Xtendoo usa la IA de Anthropic para el análisis
-                            y borra la conversación y los documentos en un año como
-                            máximo.
+                            Envío a Xtendoo esta sugerencia y lo que se muestra arriba.
+                            Los documentos marcados van completos, sin ocultar nombres.
+                            Puede haber datos de clientes, proveedores o empleados, y
+                            mi empresa me permite enviarlos. Lo verá el personal de
+                            Xtendoo, solo para analizar y mejorar el asistente.
+                            Xtendoo usa la IA de Anthropic para el análisis. Borra la
+                            conversación y los documentos en un año como máximo, o
+                            antes si se le pide; conserva la sugerencia y su análisis.
                         </span>
                     </div>
                 </sheet>

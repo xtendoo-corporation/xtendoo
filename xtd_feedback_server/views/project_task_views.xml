@@ -59,7 +59,6 @@
                         type="object"
                         string="Ver conversación y documentos"
                         class="btn-secondary"
-                        groups="xtd_feedback_server.group_xtd_feedback_data"
                     />
                 </page>
             </xpath>

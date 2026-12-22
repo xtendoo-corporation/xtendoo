@@ -20,7 +20,6 @@
         parent="menu_xtd_feedback_root"
         action="action_xtd_feedback_submission"
         sequence="20"
-        groups="group_xtd_feedback_data"
     />
     <menuitem
         id="menu_xtd_feedback_client"

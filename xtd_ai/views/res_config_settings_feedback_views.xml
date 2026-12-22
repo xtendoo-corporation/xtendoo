@@ -8,7 +8,7 @@
             <xpath expr="//app[@name='xtd_ai']" position="inside">
                 <block title="Sugerencias de mejora" groups="base.group_system">
                     <setting
-                        help="Añade «Sugerencia de mejora» al chat. Cada usuario ve y edita lo que envía, y da su consentimiento en cada envío. Xtendoo lo recibe para analizar y mejorar el asistente."
+                        help="Añade «Sugerencia de mejora» al chat. Cada usuario ve y edita lo que envía, y lo autoriza en cada envío. Lo recibe el personal de Xtendoo, que lo analiza con la IA de Anthropic para mejorar el asistente. Actívalo solo si tu empresa lo permite."
                     >
                         <field name="xtd_ai_feedback_enabled" />
                     </setting>

@@ -47,3 +47,17 @@ Respuesta `{"error": "<código>"}`, sin explicar el motivo.
   de códigos (`[Contacto-1]` → nombre) no sale nunca de la base del cliente.
 - Un cambio incompatible exige `xtd.feedback/2` y rutas `/v2/`; el receptor mantiene la
   versión anterior mientras haya clientes con ella.
+
+## Datos personales
+
+- Qué viaja: la sugerencia, los mensajes y documentos que el usuario deja marcados y los
+  datos técnicos que ve en pantalla. Los nombres reconocidos del texto se cambian por
+  códigos, salvo que el usuario elija mostrarlos; los documentos van completos.
+- Quién lo ve: los usuarios internos de Xtendoo, nunca los de portal. Borrar los datos y
+  gestionar los tokens es solo de los gestores.
+- Encargado posterior: Anthropic, que recibe el JSON y los documentos para el análisis.
+- Conservación en Xtendoo: conversación y documentos, 180 días tras cerrar la tarea y un
+  año como máximo; «Borrar los datos del cliente» lo hace al momento. La sugerencia y el
+  análisis se conservan en la tarea.
+- La casilla del envío autoriza ese envío concreto. No sustituye al contrato de encargo de
+  tratamiento con el cliente (art. 28 del RGPD).

@@ -239,8 +239,8 @@ class XtdFeedbackSubmission(models.Model):
     # Task
     # ------------------------------------------------------------------
     def _xtd_feedback_create_task(self):
-        """The task everybody in the company sees: the suggestion, never the
-        conversation nor the documents (restricted to the data group).
+        """The task with the suggestion. The conversation and the documents stay
+        in the submission (all employees read it), so that they can be purged.
 
         The customer goes in a field of its own, NOT in ``partner_id``: that one
         would put them among the recipients of the messages of the task.

@@ -4,7 +4,8 @@
   propone una mejora a Xtendoo. Ve y edita todo lo que se envía (mensajes, documentos
   y datos técnicos), los nombres se cambian por códigos y da su consentimiento en cada
   envío. Se entrega activada; sin token no sale nada (queda pendiente). Se apaga en
-  Ajustes y una actualización no la vuelve a encender. Contrato:
+  Ajustes y una actualización no la vuelve a encender. En Xtendoo la ven los usuarios
+  internos. Contrato y datos personales:
   `docs/xtd_ai/CONTRATO_SUGERENCIAS.md`.
 - Precios de Claude Sonnet 5.6 y Claude Opus 5.6 para el cálculo de coste.
 

@@ -110,25 +110,42 @@ class TestAnalysis(FeedbackMixin, TransactionCase):
         employee = new_test_user(
             self.env, "fb_emp", groups="base.group_user,project.group_project_user"
         )
-        data = new_test_user(
-            self.env,
-            "fb_data",
-            groups="project.group_project_user,"
-            "xtd_feedback_server.group_xtd_feedback_data",
-        )
         portal = new_test_user(self.env, "fb_portal", groups="base.group_portal")
         self.assertTrue(self.task.with_user(employee).name)
         self.task.with_user(employee).action_xtd_fb_reanalyze()
+        # every employee reads what was received, nobody else does
+        # (read() and an empty cache: a cached value skips the access check)
+        self.env.invalidate_all()
+        [data] = self.submission.with_user(employee).read(["payload", "conversation"])
+        self.assertTrue(data["payload"])
+        self.assertTrue(data["conversation"])
+        self.assertEqual(
+            self.task.with_user(employee).xtd_fb_submission_ids, self.submission
+        )
+        document = self.env["ir.attachment"].create(
+            {
+                "name": "a.txt",
+                "raw": b"dato",
+                "res_model": self.submission._name,
+                "res_id": self.submission.id,
+            }
+        )
+        self.assertEqual(document.with_user(employee).raw, b"dato")
+        for record, field in (
+            (self.submission, "payload"),
+            (self.task, "xtd_fb_submission_ids"),
+            (document, "raw"),
+        ):
+            self.env.invalidate_all()
+            with self.assertRaises(AccessError):
+                record.with_user(portal).read([field])
         with self.assertRaises(AccessError):
-            self.submission.with_user(employee).read(["payload"])
-        with self.assertRaises(AccessError):
-            self.task.with_user(employee).read(["xtd_fb_submission_ids"])
-        self.assertTrue(self.submission.with_user(data).payload)
+            self.submission.with_user(employee).write({"purged": True})
         for action in ("action_purge",):
             with self.assertRaises(AccessError):
-                getattr(self.submission.with_user(data), action)()
+                getattr(self.submission.with_user(employee), action)()
         with self.assertRaises(AccessError):
-            self.client.with_user(data).action_new_token()
+            self.client.with_user(employee).action_new_token()
         with self.assertRaises(AccessError):
             self.client.with_user(employee).read(["token_hash"])
         with self.assertRaises(AccessError):
