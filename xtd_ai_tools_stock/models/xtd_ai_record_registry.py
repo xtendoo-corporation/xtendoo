@@ -95,7 +95,54 @@ class XtdAiRecordRegistry(models.AbstractModel):
                 "supplier_id": {"risk": "forbidden"},
             },
         }
+        specs["stock.quant"] = {
+            "label": self.env._("recuento de inventario"),
+            "skill": "inventario",
+            # quants are made by stock moves: the agent only writes the counted
+            # quantity; applying the adjustment is the user's button (N3)
+            "create": False,
+            "update": True,
+            "domain": [("location_id.usage", "in", ["internal", "transit"])],
+            "effects": "_xtd_ai_effects_stock_quant",
+            "fields": {
+                "inventory_quantity": {
+                    "label": self.env._("Cantidad contada"),
+                    "risk": "money",
+                },
+                "quantity": {"risk": "forbidden"},
+                "inventory_quantity_auto_apply": {"risk": "forbidden"},
+                "inventory_quantity_set": {"risk": "forbidden"},
+                "product_id": {"risk": "forbidden"},
+                "location_id": {"risk": "forbidden"},
+                "lot_id": {"risk": "forbidden"},
+                "package_id": {"risk": "forbidden"},
+                "owner_id": {"risk": "forbidden"},
+                "user_id": {"risk": "forbidden"},
+                "inventory_date": {"risk": "forbidden"},
+                "accounting_date": {"risk": "forbidden"},
+            },
+        }
         return specs
+
+    @api.model
+    def _xtd_ai_effects_stock_quant(self, quant, vals):
+        counted = vals.get("inventory_quantity")
+        if counted is None:
+            return []
+        return [
+            self.env._(
+                "Stock registrado: %(on_hand)g; contado: %(counted)g; diferencia: "
+                "%(diff)+g %(uom)s.",
+                on_hand=quant.quantity,
+                counted=counted,
+                diff=counted - quant.quantity,
+                uom=quant.product_uom_id.name,
+            ),
+            self.env._(
+                "Solo se anota el recuento: el stock no cambia hasta que pulses "
+                "«Aplicar» en XTD."
+            ),
+        ]
 
     @api.model
     def _xtd_ai_domain_warehouses(self, model):
