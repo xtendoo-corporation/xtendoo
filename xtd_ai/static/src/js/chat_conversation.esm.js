@@ -42,13 +42,24 @@ export class ChatLogo extends Component {
     static props = {size: {type: Number, optional: true}};
 }
 
-/** "⋯" menu: confirmation toggle (+ optionally "new conversation"). */
+/** Opens the preview dialog of a «Sugerencia de mejora» (own conversations only). */
+export async function openFeedback(orm, action, conversationId, messageId) {
+    const dialog = await orm.call("xtd.ai.feedback.wizard", "action_xtd_ai_open", [
+        conversationId || false,
+        messageId || false,
+    ]);
+    await action.doAction(dialog);
+}
+
+/** "⋯" menu: confirmation toggle, suggestion (+ optionally "new conversation"). */
 export class ChatMenu extends Component {
     static template = "xtd_ai.Menu";
     static props = {showNew: {type: Boolean, optional: true}};
 
     setup() {
         this.chat = useService("xtd_ai.chat");
+        this.orm = useService("orm");
+        this.action = useService("action");
         this.state = useState(this.chat.state);
         this.ui = useState({open: false});
         this.root = useRef("root");
@@ -77,6 +88,11 @@ export class ChatMenu extends Component {
         this.ui.open = false;
         await this.chat.newConversation();
     }
+
+    async onFeedback() {
+        this.ui.open = false;
+        await openFeedback(this.orm, this.action, this.state.conversationId);
+    }
 }
 
 /**
@@ -92,6 +108,8 @@ export class ChatConversation extends Component {
     setup() {
         this.chat = useService("xtd_ai.chat");
         this.state = useState(this.chat.state);
+        this.orm = useService("orm");
+        this.action = useService("action");
         this.listRef = useRef("list");
         this.inputRef = useRef("input");
         this.fileRef = useRef("file");
@@ -149,6 +167,16 @@ export class ChatConversation extends Component {
 
     get showBanner() {
         return Boolean(this.state.banner) && !this.isReadOnly;
+    }
+
+    /** «Esto debería mejorar» under an answer of the assistant. */
+    async onFeedback(message) {
+        await openFeedback(
+            this.orm,
+            this.action,
+            this.state.conversationId,
+            message.id
+        );
     }
 
     formatDate(value) {

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_xtd_ai_feedback_wizard_form" model="ir.ui.view">
+        <field name="name">xtd.ai.feedback.wizard.form</field>
+        <field name="model">xtd.ai.feedback.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Sugerencia de mejora" class="o_xtd_ai_feedback_form">
+                <sheet>
+                    <field name="truncated" invisible="1" />
+                    <field name="pseudonymize" invisible="1" />
+                    <field name="has_files" invisible="1" />
+                    <field name="conversation_id" invisible="1" />
+                    <div
+                        class="alert alert-warning"
+                        role="alert"
+                        invisible="not token_missing"
+                    >
+                        <field name="token_missing" invisible="1" />
+                        Falta el token de Xtendoo: la sugerencia se guardará y se
+                        enviará cuando un administrador lo indique en Ajustes.
+                    </div>
+                    <group>
+                        <field
+                            name="suggestion"
+                            placeholder="Cuéntanos qué esperabas y qué ha pasado"
+                        />
+                        <field name="category" widget="radio" options="{'horizontal': true}" />
+                        <field
+                            name="include_conversation"
+                            invisible="not conversation_id"
+                        />
+                    </group>
+                    <div invisible="not include_conversation or not conversation_id">
+                        <div
+                            class="alert alert-info"
+                            role="alert"
+                            invisible="not pseudonymize"
+                        >
+                            Hemos cambiado nombres, correos, NIF, IBAN y teléfonos por
+                            códigos como [Contacto-1]. Puede escaparse alguno: revisa el
+                            texto y bórralo si hace falta.
+                            <button
+                                name="action_show_names"
+                                type="object"
+                                class="btn btn-link p-0 align-baseline"
+                                string="Enviar con los nombres reales"
+                                confirm="Se rehará la vista previa con los nombres reales y se perderán tus cambios en los mensajes. ¿Continuar?"
+                            />
+                        </div>
+                        <div
+                            class="alert alert-warning"
+                            role="alert"
+                            invisible="pseudonymize"
+                        >
+                            La conversación se enviará con los nombres reales.
+                            <button
+                                name="action_hide_names"
+                                type="object"
+                                class="btn btn-link p-0 align-baseline"
+                                string="Ocultar los nombres"
+                                confirm="Se rehará la vista previa y se perderán tus cambios en los mensajes. ¿Continuar?"
+                            />
+                        </div>
+                        <p class="text-muted" invisible="not truncated">
+                            La conversación es muy larga: solo se incluyen los últimos
+                            mensajes.
+                        </p>
+                        <field name="line_ids" nolabel="1">
+                            <list editable="bottom" create="0" delete="0" limit="200">
+                                <field name="include" />
+                                <field name="role" />
+                                <field name="body" />
+                            </list>
+                        </field>
+                        <div invisible="not has_files">
+                            <div class="alert alert-warning mt-3" role="alert">
+                                Los documentos se envían enteros, tal como son: en un PDF
+                                o una imagen no se pueden ocultar los nombres. Desmarca
+                                los que no quieras enviar.
+                            </div>
+                            <field name="file_ids" nolabel="1">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="sendable" column_invisible="1" />
+                                    <field name="include" readonly="not sendable" />
+                                    <field name="name" />
+                                </list>
+                            </field>
+                        </div>
+                    </div>
+                    <notebook>
+                        <page string="Datos técnicos que también se envían" name="tech">
+                            <field name="technical_text" nolabel="1" />
+                        </page>
+                    </notebook>
+                    <div class="o_xtd_ai_feedback_consent d-flex gap-2 mt-3">
+                        <field name="consent" nolabel="1" />
+                        <label for="consent" class="fw-normal">
+                            Envío a Xtendoo esta sugerencia y lo que se muestra arriba,
+                            que puede contener datos de clientes, proveedores o
+                            empleados de mi empresa, para analizar y mejorar el
+                            asistente. Xtendoo usa la IA de Anthropic para el análisis
+                            y borra la conversación y los documentos en un año como
+                            máximo.
+                        </label>
+                    </div>
+                </sheet>
+                <footer>
+                    <button
+                        name="action_send"
+                        type="object"
+                        string="Enviar"
+                        class="btn-primary"
+                        data-hotkey="q"
+                    />
+                    <button
+                        name="%(action_xtd_ai_feedback)d"
+                        type="action"
+                        string="Ver mis sugerencias"
+                        class="btn-link"
+                    />
+                    <button special="cancel" string="Cancelar" data-hotkey="x" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -366,6 +366,7 @@ class XtdAiChatController(http.Controller):
             "forced": forced,
             "confirm_writes": True if forced else bool(env.user.xtd_ai_confirm_writes),
             "voice": env["xtd.ai.stt"]._xtd_ai_stt_available(),
+            "feedback": env["xtd.ai.feedback"]._xtd_ai_feedback_enabled(),
         }
 
     # ------------------------------------------------------------------

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_task_form_xtd_feedback" model="ir.ui.view">
+        <field name="name">project.task.form.xtd.feedback</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2" />
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page
+                    string="Análisis IA"
+                    name="xtd_feedback"
+                    invisible="not xtd_fb_analysis_state"
+                >
+                    <div
+                        class="alert alert-info"
+                        role="alert"
+                        invisible="xtd_fb_analysis_state != 'done'"
+                    >
+                        Lo ha escrito una IA a partir de lo que envió el cliente:
+                        contrástalo antes de decidir.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="xtd_fb_client_id" />
+                            <field name="xtd_fb_category" />
+                            <field name="xtd_fb_version" />
+                            <field name="xtd_fb_area" />
+                            <field name="xtd_fb_exists" />
+                            <field name="xtd_fb_limit" />
+                        </group>
+                        <group>
+                            <field name="xtd_fb_recommendation" />
+                            <field name="xtd_fb_effort" />
+                            <field name="xtd_fb_risk" />
+                            <field name="xtd_fb_confidence" />
+                            <field name="xtd_fb_duplicate_id" />
+                            <field name="xtd_fb_analysis_state" />
+                            <field
+                                name="xtd_fb_analysis_error"
+                                invisible="not xtd_fb_analysis_error"
+                            />
+                            <field name="xtd_fb_analysis_cost" />
+                        </group>
+                    </group>
+                    <group>
+                        <field name="xtd_fb_summary" />
+                        <field name="xtd_fb_proposal" />
+                        <field name="xtd_fb_questions" />
+                    </group>
+                    <button
+                        name="action_xtd_fb_reanalyze"
+                        type="object"
+                        string="Reanalizar"
+                        class="btn-secondary"
+                        invisible="xtd_fb_analysis_state in ('pending', 'queued')"
+                    />
+                    <button
+                        name="action_xtd_fb_open_submission"
+                        type="object"
+                        string="Ver conversación y documentos"
+                        class="btn-secondary"
+                        groups="xtd_feedback_server.group_xtd_feedback_data"
+                    />
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_xtd_feedback_tasks" model="ir.actions.act_window">
+        <field name="name">Sugerencias xtd_ai</field>
+        <field name="res_model">project.task</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain" eval="[('project_id', '=', ref('project_suggestions'))]" />
+        <field
+            name="context"
+            eval="{'default_project_id': ref('project_suggestions')}"
+        />
+    </record>
+</odoo>

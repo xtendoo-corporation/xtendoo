@@ -5,7 +5,9 @@ from odoo.exceptions import AccessError, UserError
 
 from ..agent.pricing import parse_price_table
 from ..providers import PROVIDERS
+from ..tools.feedback_protocol import TOKEN_RE
 from .xtd_ai_config import DEFAULT_MODEL, EFFORTS, KEY_PARAM
+from .xtd_ai_feedback import DEFAULT_URL, ENABLED_PARAM, TOKEN_PARAM, URL_PARAM
 from .xtd_ai_policy import PROFILE_LABELS
 
 
@@ -182,8 +184,87 @@ class ResConfigSettings(models.TransientModel):
                 self.env._("Solo los administradores del sistema pueden hacerlo.")
             )
 
+    # -- «Sugerencia de mejora» ---------------------------------------------
+    # No ``config_parameter``: unticking a Boolean deletes its parameter and the
+    # next module update would create it again as True, switching it back on.
+    xtd_ai_feedback_enabled = fields.Boolean(
+        string="Permitir enviar sugerencias de mejora a Xtendoo"
+    )
+    xtd_ai_feedback_url = fields.Char(string="Dirección de envío")
+    xtd_ai_feedback_token_input = fields.Char(
+        string="Token de Xtendoo",
+        compute="_compute_xtd_ai_feedback_token_input",
+        inverse="_inverse_xtd_ai_feedback_token_input",
+        store=False,
+    )
+    xtd_ai_feedback_token_set = fields.Boolean(
+        compute="_compute_xtd_ai_feedback_token_set", store=False
+    )
+
+    def _compute_xtd_ai_feedback_token_input(self):
+        for record in self:
+            record.xtd_ai_feedback_token_input = False
+
+    def _inverse_xtd_ai_feedback_token_input(self):
+        for record in self:
+            value = (record.xtd_ai_feedback_token_input or "").strip()
+            if not value:
+                continue
+            self._xtd_ai_check_admin()
+            if not TOKEN_RE.fullmatch(value):
+                raise UserError(self.env._("El token de Xtendoo no es válido."))
+            # sudo: system parameter, the caller is a system administrator
+            self.env["ir.config_parameter"].sudo().set_param(TOKEN_PARAM, value)
+            # deliver what was waiting for the token
+            self.env["xtd.ai.feedback"]._xtd_ai_feedback_wake_up()
+        self.invalidate_recordset(["xtd_ai_feedback_token_input"])
+
+    @api.depends_context("uid")
+    def _compute_xtd_ai_feedback_token_set(self):
+        value = bool(self.env["xtd.ai.feedback"]._xtd_ai_feedback_param(TOKEN_PARAM))
+        for record in self:
+            record.xtd_ai_feedback_token_set = value
+
+    def action_xtd_ai_feedback_test(self):
+        self._xtd_ai_check_admin()
+        ok, message = self.env["xtd.ai.feedback"]._xtd_ai_feedback_test()
+        return self._xtd_ai_notify(message, "success" if ok else "danger")
+
+    def action_xtd_ai_feedback_clear_token(self):
+        self._xtd_ai_check_admin()
+        # sudo: system parameter, the caller is a system administrator
+        self.env["ir.config_parameter"].sudo().set_param(TOKEN_PARAM, False)
+        return self._xtd_ai_notify(self.env._("Token borrado."), "success")
+
+    @api.model
+    def get_values(self):
+        res = super().get_values()
+        feedback = self.env["xtd.ai.feedback"]
+        res.update(
+            xtd_ai_feedback_enabled=feedback._xtd_ai_feedback_enabled(),
+            xtd_ai_feedback_url=feedback._xtd_ai_feedback_param(URL_PARAM)
+            or DEFAULT_URL,
+        )
+        return res
+
+    def _xtd_ai_set_feedback_values(self):
+        feedback = self.env["xtd.ai.feedback"]
+        current = (
+            feedback._xtd_ai_feedback_enabled(),
+            feedback._xtd_ai_feedback_param(URL_PARAM) or DEFAULT_URL,
+        )
+        url = (self.xtd_ai_feedback_url or "").strip() or DEFAULT_URL
+        if (self.xtd_ai_feedback_enabled, url) == current:
+            return
+        self._xtd_ai_check_admin()
+        # sudo: system parameters, the caller is a system administrator
+        params = self.env["ir.config_parameter"].sudo()
+        params.set_param(URL_PARAM, feedback._xtd_ai_feedback_check_url(url))
+        params.set_param(ENABLED_PARAM, str(self.xtd_ai_feedback_enabled))
+
     def set_values(self):
         res = super().set_values()
+        self._xtd_ai_set_feedback_values()
         raw = (self.xtd_ai_prices_json or "").strip()
         if raw:
             try:

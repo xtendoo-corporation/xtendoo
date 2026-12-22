@@ -8,3 +8,7 @@ access_xtd_ai_policy_rule_manager,xtd.ai.policy.rule manager,model_xtd_ai_policy
 access_xtd_ai_policy_rule_system,xtd.ai.policy.rule system,model_xtd_ai_policy_rule,base.group_system,1,1,1,1
 access_xtd_ai_usage_report_manager,xtd.ai.usage.report manager,model_xtd_ai_usage_report,group_xtd_ai_manager,1,0,0,0
 access_xtd_ai_write_catalog_manager,xtd.ai.write.catalog manager,model_xtd_ai_write_catalog,group_xtd_ai_manager,1,1,1,1
+access_xtd_ai_feedback_user,xtd.ai.feedback user,model_xtd_ai_feedback,group_xtd_ai_user,1,0,0,0
+access_xtd_ai_feedback_wizard_user,xtd.ai.feedback.wizard user,model_xtd_ai_feedback_wizard,group_xtd_ai_user,1,1,1,1
+access_xtd_ai_feedback_wizard_line_user,xtd.ai.feedback.wizard.line user,model_xtd_ai_feedback_wizard_line,group_xtd_ai_user,1,1,1,1
+access_xtd_ai_feedback_wizard_file_user,xtd.ai.feedback.wizard.file user,model_xtd_ai_feedback_wizard_file,group_xtd_ai_user,1,1,1,1
