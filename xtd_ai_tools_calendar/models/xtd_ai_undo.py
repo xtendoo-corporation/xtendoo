@@ -18,7 +18,7 @@ class XtdAiUndo(models.AbstractModel):
             )
         return None
 
-    def _xtd_ai_undo_edit_reason_calendar_event(self, event):
+    def _xtd_ai_undo_edit_reason_calendar_event(self, event, edit):
         # outside the run Odoo would email the guests about the change
         if self._xtd_ai_has_guests(event):
             return self.env._(

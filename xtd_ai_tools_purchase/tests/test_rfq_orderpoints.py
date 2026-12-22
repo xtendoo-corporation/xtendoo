@@ -87,6 +87,15 @@ class TestRfqFromOrderpoints(XtdAiCase):
         return {ln.product_id: ln for ln in order.order_line}
 
     # ------------------------------------------------------------------
+    def test_buyer_without_manufacturing_rights(self):
+        if "mrp.production" not in self.env:
+            self.skipTest("mrp not installed")
+        self.assertFalse(
+            self.env["mrp.production"].with_user(self.buyer).has_access("read")
+        )
+        res = self.create_po()
+        self.assertEqual(res["status"], "ok", res)
+
     def test_quantities_come_from_the_rules(self):
         res = self.create_po()
         self.assertEqual(res["status"], "ok", res)

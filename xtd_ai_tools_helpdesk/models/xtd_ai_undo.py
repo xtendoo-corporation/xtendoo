@@ -22,3 +22,12 @@ class XtdAiUndo(models.AbstractModel):
         if ticket.closed:
             return self.env._("El ticket ya está cerrado.")
         return None
+
+    def _xtd_ai_undo_edit_reason_helpdesk_ticket(self, ticket, edit):
+        # outside the run Odoo would send the template of the restored stage
+        stage_id = (edit.get("before") or {}).get("stage_id")
+        if stage_id and (
+            self.env["helpdesk.ticket.stage"].browse(stage_id).mail_template_id
+        ):
+            return self.env._("Volver a la etapa anterior enviaría un correo al cliente.")
+        return None

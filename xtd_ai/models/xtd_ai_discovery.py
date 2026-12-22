@@ -382,6 +382,8 @@ class XtdAiToolboxDiscovery(models.AbstractModel):
         shown = self._xtd_ai_search_fields(name, args, readable, discovery)
         limit = self._xtd_ai_limit(args.get("limit"))
         records = model.search(domain, limit=limit, order=order)
+        if self.env["xtd.ai.record.registry"]._xtd_ai_is_external(name, records):
+            self._xtd_ai_mark_external()
         total = model.search_count(domain) if len(records) >= limit else len(records)
         rows = [self._xtd_ai_search_row(rec, shown) for rec in records]
         data = self._xtd_ai_list(rows, total, limit)

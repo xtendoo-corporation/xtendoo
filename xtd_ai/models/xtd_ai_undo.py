@@ -379,7 +379,7 @@ class XtdAiUndo(models.AbstractModel):
         blocker = getattr(
             self, f"_xtd_ai_undo_edit_reason_{model.replace('.', '_')}", None
         )
-        if blocker and (reason := blocker(record)):
+        if blocker and (reason := blocker(record, edit)):
             return reason
         try:
             record.check_access("write")
