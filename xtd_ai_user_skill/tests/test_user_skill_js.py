@@ -1,3 +1,5 @@
+import json
+
 import odoo.tests
 from odoo.tests.common import new_test_user
 
@@ -72,4 +74,48 @@ class TestUserSkillUi(odoo.tests.HttpCase):
             "odoo.isReady",
             login="xtd_skill_ui",
             timeout=180,
+        )
+
+    def test_try_button_opens_the_chat_with_the_command(self):
+        """«Probar en el chat»: client action of ``action_try``."""
+        user = new_test_user(
+            self.env,
+            "xtd_skill_try",
+            groups="base.group_user,xtd_ai.group_xtd_ai_user",
+        )
+        skill = (
+            self.env["xtd.ai.user.skill"]
+            .with_user(user)
+            .create(
+                {
+                    "name": "Probar",
+                    "command": "prueba-boton",
+                    "instructions": "Busca los contactos y dime cuántos hay.",
+                    "tool_names": ["search_partners"],
+                }
+            )
+        )
+        self.browser_js(
+            "/odoo",
+            """
+            (async () => {
+            const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const env = odoo.__WOWL_DEBUG__.root.env;
+            await env.services.action.doAction(ACTION);
+            let value = null;
+            for (let i = 0; i < 60 && value !== '/prueba-boton '; i++) {
+                const input = document.querySelector('textarea.o_xtd_ai_input');
+                value = input && input.value;
+                await sleep(250);
+            }
+            if (value !== '/prueba-boton ') {
+                console.error('draft not filled: ' + value);
+                return;
+            }
+            console.log('test successful');
+            })();
+            """.replace("ACTION", json.dumps(skill.action_try())),
+            "odoo.isReady",
+            login="xtd_skill_try",
+            timeout=60,
         )

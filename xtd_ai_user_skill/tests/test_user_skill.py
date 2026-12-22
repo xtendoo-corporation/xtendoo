@@ -177,11 +177,99 @@ class TestUserSkill(UserSkillCase):
         self.assertEqual(skill.state, "private")
         self.assertEqual(skill.version, 2)
         self.assertFalse(skill.approved_by_id)
-        # a cosmetic edit keeps it
+        # writing the same content is not an edit
         self.share(skill)
-        skill.description = "Solo la descripción"
+        skill.write({"instructions": skill.instructions, "name": skill.name})
         self.assertEqual(skill.state, "approved")
         self.assertEqual(skill.version, 2)
+
+    def test_editing_command_title_or_description_also_withdraws(self):
+        for field, value in (
+            ("command", "otro-comando"),
+            ("name", "Otro título"),
+            ("description", "Otra descripción"),
+        ):
+            skill = self.share(self.make_skill(command=f"skill-{field}"))
+            skill[field] = value
+            self.assertEqual(skill.state, "private", field)
+            self.assertFalse(skill.approved_hash, field)
+            self.assertIsNotNone(skill._xtd_ai_runnable_error(self.user2), field)
+
+    def test_renaming_cannot_take_the_command_of_a_shared_skill(self):
+        victim = self.share(self.make_skill(command="mis-cobros"))
+        other = self.share(self.make_skill(user=self.user2, command="inocente"))
+        other.with_user(self.user2).command = "mis-cobros"
+        self.assertEqual(
+            self.Skill.with_user(self.manager)._xtd_ai_resolve("mis-cobros"), victim
+        )
+        with self.assertRaises(UserError):
+            other.with_user(self.user2).action_request_share()
+
+    def test_manager_approves_their_own_skill(self):
+        skill = self.make_skill(user=self.manager)
+        skill.action_request_share()
+        self.assertEqual(skill.state, "pending")
+        skill.action_approve()
+        self.assertEqual(skill.state, "approved")
+        self.assertEqual(skill.approved_by_id, self.manager)
+        self.assertIsNone(skill._xtd_ai_runnable_error(self.user2))
+        # editing it needs a new approval, also for the manager
+        skill.instructions = "Busca contactos de otra manera distinta."
+        self.assertEqual(skill.state, "private")
+        self.assertIsNotNone(skill._xtd_ai_runnable_error(self.user2))
+
+    def test_context_defaults_cannot_approve(self):
+        """``default_*`` keys of an RPC context are not a way in."""
+        skill = (
+            self.Skill.with_user(self.user)
+            .with_context(
+                default_state="approved",
+                default_approved_by_id=self.manager.id,
+                default_approved_hash="x",
+                default_version=7,
+            )
+            .create(
+                {
+                    "name": "Trampa",
+                    "command": "trampa",
+                    "instructions": "Haz algo con los contactos.",
+                }
+            )
+        )
+        self.assertEqual((skill.state, skill.version), ("private", 1))
+        self.assertFalse(skill.approved_by_id or skill.approved_hash)
+
+    def test_archived_by_the_manager_needs_a_new_approval(self):
+        skill = self.share(self.make_skill())
+        skill.with_user(self.manager).action_archive_as_manager()
+        self.assertFalse(skill.active)
+        skill.with_user(self.user).active = True  # the author brings it back
+        self.assertIsNotNone(skill._xtd_ai_runnable_error(self.user2))
+        self.assertIsNone(skill._xtd_ai_runnable_error(self.user))
+
+    def test_manager_cannot_archive_in_another_company(self):
+        skill = self.make_skill()
+        outsider = new_test_user(
+            self.env,
+            "xtd_skill_mgr_co2",
+            groups=f"{AI_GROUPS},xtd_ai.group_xtd_ai_manager",
+            company_id=self.company2.id,
+            company_ids=[Command.set(self.company2.ids)],
+        )
+        with self.assertRaises(AccessError):
+            skill.with_user(outsider).with_context(
+                allowed_company_ids=self.company2.ids
+            ).action_archive_as_manager()
+        self.assertTrue(skill.active)
+
+    def test_settings_switch_turns_skills_off_and_on(self):
+        settings = self.env["res.config.settings"]
+        settings.create({"xtd_ai_user_skills_enabled": False}).set_values()
+        self.assertFalse(self.Skill._xtd_ai_enabled())
+        with self.assertRaises(UserError):
+            self.make_skill()
+        settings.create({"xtd_ai_user_skills_enabled": True}).set_values()
+        self.assertTrue(self.Skill._xtd_ai_enabled())
 
     def test_editing_the_tools_also_withdraws(self):
         skill = self.share(self.make_skill())

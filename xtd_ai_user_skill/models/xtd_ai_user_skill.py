@@ -73,7 +73,28 @@ PROTECTED_FIELDS = {
     "user_id",
     "previous_instructions",
 }
-CONTENT_FIELDS = {"instructions", "tool_names", "area_skills", "max_tool_calls"}
+# What the approver validates: editing any of these withdraws the approval. The
+# command, title and description count too (they are what the others see and type:
+# renaming an approved skill could hide another one behind its command).
+CONTENT_FIELDS = {
+    "name",
+    "command",
+    "description",
+    "instructions",
+    "tool_names",
+    "area_skills",
+    "max_tool_calls",
+}
+# Values a client always gets on create, whatever its vals or context say.
+INITIAL_VALUES = {
+    "state": "private",
+    "approved_by_id": False,
+    "approved_on": False,
+    "approved_hash": False,
+    "reject_reason": False,
+    "version": 1,
+    "previous_instructions": False,
+}
 
 
 def _fold(text):
@@ -283,7 +304,9 @@ class XtdAiUserSkill(models.Model):
 
     @api.model
     def _xtd_ai_enabled(self):
-        return self._xtd_ai_param("xtd_ai.user_skills_enabled", "True") not in (
+        # installed as «True»; the settings screen deletes the parameter when the
+        # box is unticked, so a missing value means off
+        return self._xtd_ai_param("xtd_ai.user_skills_enabled", "False") not in (
             "False",
             "0",
             "false",
@@ -315,6 +338,9 @@ class XtdAiUserSkill(models.Model):
         self.ensure_one()
         payload = json.dumps(
             {
+                "name": self.name or "",
+                "command": self.command or "",
+                "description": self.description or "",
                 "instructions": self.instructions or "",
                 "tool_names": sorted(self.tool_names or []),
                 "area_skills": sorted(self.area_skills or []),
@@ -458,9 +484,8 @@ class XtdAiUserSkill(models.Model):
                 vals["command"] = vals["command"].strip().lower().lstrip("/")
             if not self.env.su:
                 # a client cannot create an already approved skill or for another
-                for key in PROTECTED_FIELDS:
-                    vals.pop(key, None)
-                vals["user_id"] = self.env.uid
+                # (explicit values: ``default_*`` of the context would fill gaps)
+                vals.update(INITIAL_VALUES, user_id=self.env.uid)
                 self._xtd_ai_check_author()
         skills = super().create(vals_list)
         for skill in skills:
@@ -792,9 +817,15 @@ class XtdAiUserSkill(models.Model):
         }
 
     def action_archive_as_manager(self):
-        """Archive somebody's skill (e.g. the author left): hidden for everybody."""
+        """Archive somebody's skill (e.g. the author left): hidden for everybody.
+        Its approval goes too: the author may unarchive it, but only for himself."""
         self._xtd_ai_require_manager()
-        self.sudo().write({"active": False})
+        self.check_access("read")  # only the skills of the manager's companies
+        for skill in self:
+            vals = {"active": False}
+            if skill.state in ("pending", "approved"):
+                vals.update(state="revoked", approved_hash=False)
+            skill.sudo().write(vals)
         return True
 
     def action_try(self):

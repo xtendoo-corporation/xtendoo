@@ -5,13 +5,16 @@
     </record>
 
     <!-- Default (decision of the customer): every AI user may create skills. The
-    setting "Los usuarios pueden crear skills" removes this link. -->
-    <record id="xtd_ai.group_xtd_ai_user" model="res.groups">
-        <field
-            name="implied_ids"
-            eval="[Command.link(ref('xtd_ai_user_skill.group_xtd_ai_skill_author'))]"
-        />
-    </record>
+    setting "Los usuarios pueden crear skills" removes this link; noupdate, so that
+    updating the module does not turn it on again. -->
+    <data noupdate="1">
+        <record id="xtd_ai.group_xtd_ai_user" model="res.groups">
+            <field
+                name="implied_ids"
+                eval="[Command.link(ref('xtd_ai_user_skill.group_xtd_ai_skill_author'))]"
+            />
+        </record>
+    </data>
 
     <!-- Read: own skills and the approved ones of the allowed companies -->
     <record id="rule_xtd_ai_user_skill_read" model="ir.rule">

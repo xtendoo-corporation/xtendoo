@@ -1,4 +1,5 @@
 import {onMounted, reactive, useState} from "@odoo/owl";
+import {registry} from "@web/core/registry";
 import {rpc} from "@web/core/network/rpc";
 import {user} from "@web/core/user";
 import {patch} from "@web/core/utils/patch";
@@ -35,8 +36,10 @@ patch(xtdAiChatService, {
         const service = super.start(...arguments);
         const skills = reactive({list: [], loaded: false, loading: null});
         service.skills = skills;
-        service.ensureSkills = async () => {
-            if (skills.loaded) {
+        // `force` reads the list again: a skill may have been created, approved or
+        // revoked since the page was loaded
+        service.ensureSkills = async (force = false) => {
+            if (skills.loaded && !force) {
                 return;
             }
             if (!skills.loading) {
@@ -87,10 +90,17 @@ patch(ChatConversation.prototype, {
 
     async onSend() {
         await this.chat.ensureSkills();
+        const draft = (this.state.draft || "").trim();
+        if (SKILL_RE.test(draft) && !this.chat.parseSkill(draft)) {
+            await this.chat.ensureSkills(true);
+        }
         return super.onSend(...arguments);
     },
 
     onKeydown(ev) {
+        if (ev.key === "/" && !this.state.draft) {
+            this.chat.ensureSkills(true);
+        }
         const suggestions = this.skillSuggestions;
         if (suggestions.length && !ev.isComposing) {
             const last = suggestions.length - 1;
@@ -119,4 +129,12 @@ patch(ChatConversation.prototype, {
         }
         return super.onKeydown(...arguments);
     },
+});
+
+/** «Probar en el chat» of the skill form: open the chat with the command typed. */
+registry.category("actions").add("xtd_ai_chat_prefill", async (env, action) => {
+    const chat = env.services["xtd_ai.chat"];
+    await chat.ensureSkills(true);
+    await chat.open();
+    chat.state.draft = (action.params && action.params.text) || "";
 });

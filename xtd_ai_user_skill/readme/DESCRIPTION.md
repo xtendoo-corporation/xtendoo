@@ -11,8 +11,9 @@ que ya ve esa persona.
 - Cualquier usuario del agente IA puede crear skills (ajuste «Los usuarios pueden
   crear skills»; por defecto activo).
 - Compartirla con los demás la aprueba un **administrador de Agente IA**
-  (`group_xtd_ai_manager`); si el autor cambia el texto, las herramientas, las áreas o
-  el tope de llamadas, la aprobación se retira.
+  (`group_xtd_ai_manager`); puede aprobar las suyas. Si el autor cambia cualquier cosa
+  (comando, título, descripción, texto, herramientas, áreas o tope de llamadas), vuelve
+  a privada y hay que aprobarla otra vez.
 - Se ejecuta solo por orden explícita (`/comando`), nunca desde `load_skill`.
 - Límites: caracteres (4.000, tope 8.000), llamadas a herramientas por ejecución,
   ejecuciones al día por skill y usuario, y los límites de escritura de siempre.
