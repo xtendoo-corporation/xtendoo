@@ -18,7 +18,7 @@ from ..tools.pseudonym import Pseudonymizer, candidate_names
 from .xtd_ai_policy import POLICY_TABLE
 
 USER_DAILY_LIMIT = 10
-DB_DAILY_LIMIT = 50
+DB_DAILY_LIMIT = protocol.DAILY_LIMIT
 # models whose record names are hidden, and the token they get
 KINDS = {
     "res.partner": "Contacto",

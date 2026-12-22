@@ -35,16 +35,20 @@ LOOPBACK = ("localhost", "127.0.0.1", "::1")
 TIMEOUT = 15
 FILE_TIMEOUT = 60
 BACKOFF_MINUTES = (1, 5, 30, 120)
-RETRY_STATUSES = (408, 409, 429)
+RETRY_STATUSES = (408, 409)
+# 429: the receiver counts over a day (or is full): insisting sooner is useless
+LIMIT_WAIT = timedelta(days=1)
 SEND_BATCH = 20
 
 
 class FeedbackDeliveryError(Exception):
-    """Delivery failed. ``retryable``: worth trying again later by itself."""
+    """Delivery failed. ``retryable``: worth trying again later by itself.
+    ``wait``: nothing else should be sent for that long."""
 
-    def __init__(self, message, retryable=False):
+    def __init__(self, message, retryable=False, wait=None):
         super().__init__(message)
         self.retryable = retryable
+        self.wait = wait
 
 
 class XtdAiFeedback(models.Model):
@@ -219,11 +223,14 @@ class XtdAiFeedback(models.Model):
             401: self.env._("Xtendoo no reconoce el token."),
             413: self.env._("El envío es demasiado grande."),
             422: self.env._("Xtendoo ha rechazado el formato del envío."),
-            429: self.env._("Se ha alcanzado el límite diario de envíos."),
+            429: self.env._(
+                "Xtendoo no admite más envíos por ahora; se reintentará mañana."
+            ),
         }
         raise FeedbackDeliveryError(
             messages.get(status) or self.env._("Error del servidor (%s).", status),
             status in RETRY_STATUSES or status >= 500,
+            LIMIT_WAIT if status == 429 else None,
         )
 
     @api.model
@@ -280,6 +287,15 @@ class XtdAiFeedback(models.Model):
         try:
             ref = self._xtd_ai_feedback_deliver()
         except (FeedbackDeliveryError, UserError) as exc:
+            wait = getattr(exc, "wait", None)
+            if wait:
+                # not a failed attempt: everything pending waits
+                at = now + wait
+                self.search([("state", "=", "queued")]).write(
+                    {"next_attempt": at, "error": str(exc)[:200]}
+                )
+                self._xtd_ai_feedback_wake_up(at)
+                return False
             attempts = self.attempts + 1
             retry = getattr(exc, "retryable", False) and attempts <= len(
                 BACKOFF_MINUTES
@@ -331,6 +347,9 @@ class XtdAiFeedback(models.Model):
             self._xtd_ai_feedback_due_domain(), order="id", limit=SEND_BATCH
         )
         for feedback in due:
+            # a 429 on an earlier one postpones the rest
+            if not feedback.filtered_domain(self._xtd_ai_feedback_due_domain()):
+                continue
             feedback._xtd_ai_feedback_try()
             self.env["ir.cron"]._commit_progress(1)
         if len(due) == SEND_BATCH:

@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 from odoo.addons.xtd_ai.tools import feedback_protocol as protocol
 
@@ -97,3 +97,16 @@ class ProjectTask(models.Model):
             "res_id": self.xtd_fb_submission_ids[:1].id,
             "view_mode": "form",
         }
+
+
+class XtdAiRecordRegistry(models.AbstractModel):
+    _inherit = "xtd.ai.record.registry"
+
+    @api.model
+    def _xtd_ai_is_external(self, model, records):
+        """A suggestion task holds what a customer wrote, even though it is
+        created as superuser and has no messages from outside."""
+        # sudo: only whether the task comes from a customer
+        if model == "project.task" and records.sudo().xtd_fb_client_id:
+            return True
+        return super()._xtd_ai_is_external(model, records)

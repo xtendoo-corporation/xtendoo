@@ -4,7 +4,7 @@
         "Recibe las «Sugerencias de mejora» de los clientes, las convierte en tareas "
         "y las analiza con IA. Se instala únicamente en el Odoo de Xtendoo"
     ),
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Productivity",
     "author": "Xtendoo",
     "website": "https://xtendoo.es",

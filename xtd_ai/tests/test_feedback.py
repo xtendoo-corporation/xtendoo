@@ -229,6 +229,39 @@ class TestFeedback(XtdAiCase):
             self.send(self.wizard(), "la undécima")
         self.send(self.wizard(user=self.user2), "otra persona")
 
+    def test_database_limit_matches_the_receiver(self):
+        Feedback = self.env["xtd.ai.feedback"].sudo()
+        for i in range(protocol.DAILY_LIMIT):
+            Feedback.create(
+                {
+                    "user_id": self.manager.id,
+                    "category": "idea",
+                    "suggestion_hash": str(i),
+                }
+            )
+        with self.assertRaises(UserError):
+            self.send(self.wizard(), "una más de las que acepta Xtendoo")
+
+    @mute_logger(LOGGER)
+    def test_waits_a_day_after_429(self):
+        first = self.send(self.wizard(), "primera")
+        second = self.send(self.wizard(), "segunda")
+        Feedback = self.env["xtd.ai.feedback"]
+        # more rejections than the attempts of an ordinary failure
+        for _day in range(len(BACKOFF_MINUTES) + 2):
+            self.responses = [FakeResponse(429)]
+            calls = len(self.calls)
+            Feedback._xtd_ai_cron_feedback_send()
+            self.assertEqual(len(self.calls), calls + 1, "do not insist today")
+            for feedback in first | second:
+                self.assertEqual((feedback.state, feedback.attempts), ("queued", 0))
+                self.assertGreater(
+                    feedback.next_attempt, fields.Datetime.now() + timedelta(hours=23)
+                )
+            (first | second).sudo().next_attempt = fields.Datetime.now()
+        Feedback._xtd_ai_cron_feedback_send()
+        self.assertEqual((first.state, second.state), ("sent", "sent"))
+
     def test_switched_off(self):
         self.params.set_param("xtd_ai.feedback_enabled", "False")
         with self.assertRaises(UserError):

@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import re
+import shutil
 from datetime import timedelta
 
 import psycopg2
@@ -9,6 +10,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError
+from odoo.tools import config
 
 from odoo.addons.xtd_ai.tools import feedback_protocol as protocol
 
@@ -17,6 +19,8 @@ _logger = logging.getLogger(__name__)
 FILES_WAIT = timedelta(minutes=15)
 PURGE_CLOSED_DAYS = 180
 PURGE_MAX_DAYS = 365
+MB = 1024 * 1024
+MIN_FREE_GB = 5
 TITLE = 80
 _UUID_RE = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 _SHA_RE = re.compile(r"[0-9a-f]{64}")
@@ -131,6 +135,13 @@ class XtdFeedbackSubmission(models.Model):
     analysis = fields.Json(readonly=True)
     purged = fields.Boolean(string="Datos borrados", readonly=True)
 
+    size = fields.Integer(
+        string="Tamaño (bytes)",
+        compute="_compute_size",
+        store=True,
+        help="JSON y documentos anunciados; 0 una vez borrados.",
+    )
+
     _idempotency_unique = models.Constraint(
         "UNIQUE(client_id, idempotency_key)", "Sugerencia repetida."
     )
@@ -147,6 +158,14 @@ class XtdFeedbackSubmission(models.Model):
                 f"[{m['role']}]{' ← sobre esta respuesta' if m.get('anchor') else ''}\n"
                 f"{m['body']}"
                 for m in messages
+            )
+
+    @api.depends("payload", "files_expected")
+    def _compute_size(self):
+        for submission in self:
+            text = json.dumps(submission.payload) if submission.payload else ""
+            submission.size = len(text) + sum(
+                f["size"] for f in submission.files_expected or []
             )
 
     # ------------------------------------------------------------------
@@ -173,6 +192,14 @@ class XtdFeedbackSubmission(models.Model):
             >= client.daily_limit
         ):
             raise FeedbackRefused(429, "daily_limit")
+        # the documents are counted when announced, so the upload cannot exceed it
+        [(used,)] = self._read_group(
+            [("client_id", "=", client.id)], aggregates=["size:sum"]
+        )
+        new = len(body) + sum(f["size"] for f in payload["attachments"])
+        if (used or 0) + new > client.max_storage_mb * MB:
+            _logger.warning("feedback client %s reached its storage limit", client.id)
+            raise FeedbackRefused(429, "storage_limit")
         try:
             with self.env.cr.savepoint():
                 submission = self.create(
@@ -331,7 +358,36 @@ class XtdFeedbackSubmission(models.Model):
             task.invalidate_recordset()
 
     @api.model
+    def _xtd_feedback_check_disk(self):
+        """Warn the managers when the filestore disk is getting full."""
+        minimum = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("xtd_feedback_server.min_free_gb", MIN_FREE_GB)
+        )
+        free = shutil.disk_usage(config["data_dir"]).free / (1024 * MB)
+        if free >= float(minimum):
+            return
+        _logger.warning("low disk space for suggestions: %.1f GB free", free)
+        project = self.env.ref(
+            "xtd_feedback_server.project_suggestions", raise_if_not_found=False
+        )
+        summary = self.env._("Queda poco disco para las sugerencias IA")
+        if not project or summary in project.activity_ids.mapped("summary"):
+            return
+        group = self.env.ref("xtd_feedback_server.group_xtd_feedback_manager")
+        root = self.env.ref("base.user_root")
+        for user in group.all_user_ids - root:
+            project.activity_schedule(
+                "mail.mail_activity_data_todo",
+                user_id=user.id,
+                summary=summary,
+                note=self.env._("Libres: %.1f GB.", free),
+            )
+
+    @api.model
     def _xtd_feedback_cron_housekeeping(self):
+        self._xtd_feedback_check_disk()
         now = fields.Datetime.now()
         # documents that never came: analyse with what there is
         waiting = self.search(

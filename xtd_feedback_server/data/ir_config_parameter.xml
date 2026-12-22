@@ -9,4 +9,9 @@
         <field name="key">xtd_feedback_server.monthly_budget</field>
         <field name="value">10</field>
     </record>
+    <!-- the managers are warned below this free space in the filestore disk -->
+    <record id="param_min_free_gb" model="ir.config_parameter">
+        <field name="key">xtd_feedback_server.min_free_gb</field>
+        <field name="value">5</field>
+    </record>
 </odoo>

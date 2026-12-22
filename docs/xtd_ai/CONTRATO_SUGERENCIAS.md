@@ -33,7 +33,7 @@ Respuesta `{"error": "<código>"}`, sin explicar el motivo.
 | 401 | Token, firma, hora o IP no válidos | Error |
 | 409 | La misma petición llegó dos veces a la vez | Reintenta |
 | 411 / 413 / 422 | Sin longitud, demasiado grande o no válida | Error |
-| 429 | Máximo diario del cliente | Reintenta |
+| 429 | Máximo diario (`daily_limit`) o de espacio (`storage_limit`) del cliente | Espera un día y reintenta; no cuenta como intento |
 | 5xx, sin conexión | Fallo temporal | Reintenta (1, 5, 30 y 120 min) |
 
 ## Reglas
