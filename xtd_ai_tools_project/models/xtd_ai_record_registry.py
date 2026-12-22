@@ -101,7 +101,74 @@ class XtdAiRecordRegistry(models.AbstractModel):
                 "so_line": {"risk": "forbidden"},
             },
         }
+        specs["project.tags"] = {
+            "label": self.env._("etiqueta de proyecto"),
+            "skill": "proyectos",
+            "create": True,
+            "update": False,
+            "create_class": "create_master",
+            "undo_create": True,
+            "duplicates": [("name", "=ilike")],
+            "check": "_xtd_ai_check_tag",
+            "fields": self._xtd_ai_tag_fields(),
+        }
+        specs["project.project"] = {
+            "label": self.env._("proyecto"),
+            "skill": "proyectos",
+            "create": True,
+            "update": True,
+            # N2 in the prudent profile, N1 otherwise (like any master record)
+            "create_class": "create_master",
+            "undo_create": True,
+            "domain": [("active", "=", True)],
+            "duplicates": [("name", "=ilike")],
+            "check": "_xtd_ai_check_project",
+            "effects": "_xtd_ai_effects_project",
+            "fields": {
+                "name": {
+                    "label": self.env._("Nombre"),
+                    "risk": "low",
+                    "required": True,
+                },
+                "description": {"label": self.env._("Descripción"), "risk": "low"},
+                "date_start": {"label": self.env._("Fecha de inicio"), "risk": "low"},
+                "date": {"label": self.env._("Fecha de fin"), "risk": "low"},
+                # customer, billing, visibility and ownership are decisions of
+                # the project manager, not of the agent
+                "partner_id": {"risk": "forbidden"},
+                "privacy_visibility": {"risk": "forbidden"},
+                "allow_billable": {"risk": "forbidden"},
+                "account_id": {"risk": "forbidden"},
+                "user_id": {"risk": "forbidden"},
+                "active": {"risk": "forbidden"},
+                "task_ids": {"risk": "forbidden"},
+                "favorite_user_ids": {"risk": "forbidden"},
+            },
+        }
         return specs
+
+    # -- projects ------------------------------------------------------------
+    @api.model
+    def _xtd_ai_check_project(self, project, vals):
+        start, end = vals.get("date_start"), vals.get("date")
+        start = start or project.date_start
+        end = end or project.date
+        if start and end and None not in vals.values() and start > end:
+            raise XtdAiToolError(
+                "validation",
+                self.env._("La fecha de fin no puede ser anterior a la de inicio."),
+            )
+
+    @api.model
+    def _xtd_ai_effects_project(self, project, vals):
+        if not project:
+            return [
+                self.env._(
+                    "Será un proyecto interno sin cliente ni facturación; "
+                    "lo gestionas tú como responsable."
+                )
+            ]
+        return []
 
     # -- tasks ---------------------------------------------------------------
     @api.model

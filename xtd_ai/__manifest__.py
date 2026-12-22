@@ -22,6 +22,7 @@
         "views/xtd_ai_usage_report_views.xml",
         "views/res_config_settings_views.xml",
         "views/res_config_settings_agent_views.xml",
+        "views/xtd_ai_write_catalog_views.xml",
         "views/menus.xml",
         "views/chat_menus.xml",
     ],

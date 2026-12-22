@@ -6,3 +6,4 @@ from . import test_transitions
 from . import test_purchase_lines
 from . import test_rfq_warehouse
 from . import test_rfq_orderpoints
+from . import test_records_supplierinfo
