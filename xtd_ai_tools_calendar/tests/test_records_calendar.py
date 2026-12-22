@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from odoo.tests import tagged
 from odoo.tests.common import new_test_user
 
@@ -92,6 +94,9 @@ class TestRecordsCalendar(XtdAiRecordsCase):
         self.assertFalse(self.env[MODEL].search([("name", "=", "Con invitado")]))
         lines = " ".join(str(line) for line in self.preview(res)["lines"])
         self.assertIn("Invitado Externo SL", lines)
+        preview = str(self.preview(res))
+        self.assertIn("No se les envía ningún correo", preview)
+        self.assertNotIn("avisará por correo", preview)
         # a card in every profile
         for profile in ("prudent", "agile"):
             self.set_profile(profile)
@@ -218,6 +223,28 @@ class TestRecordsCalendar(XtdAiRecordsCase):
             self.organizer, MODEL, event, [("partner_ids", "+Invitado Externo SL")]
         )
         self.assertEqual(res["status"], "pending_confirmation", res)
+
+    def test_guests_are_refused_when_the_calendar_is_synced(self):
+        """Google and Outlook email the guests on their own."""
+        registry = type(self.env["xtd.ai.record.registry"])
+        with patch.object(registry, "_xtd_ai_calendar_synced", lambda self: True):
+            res = self.create_rec(
+                self.organizer,
+                MODEL,
+                [
+                    ("name", "Sincronizado"),
+                    ("start", "2030-04-03 09:00"),
+                    ("partner_ids", "Invitado Externo SL"),
+                ],
+            )
+            self.assert_error(res, "forbidden")
+            # without guests nobody is emailed
+            res = self.create_rec(
+                self.organizer,
+                MODEL,
+                [("name", "Solo mío"), ("start", "2030-04-03 09:00")],
+            )
+            self.assertEqual(res["status"], "ok", res)
 
     def test_update_forbidden_fields(self):
         event = self.event()

@@ -14,7 +14,8 @@ código de cada módulo `xtd_ai_tools_*`; las acciones sensibles siguen con tarj
   máximos, múltiplo y disparador siempre con tarjeta; las nuevas quedan en manual.
 - Precios de proveedor (`product.supplierinfo`): precio, descuento y moneda con tarjeta.
 - Eventos de calendario propios (`calendar.event`, módulo nuevo `xtd_ai_tools_calendar`):
-  nunca envía correo; añadir asistentes o mover un evento con invitados, con tarjeta.
+  nunca envía correo; añadir asistentes o mover un evento con invitados, con tarjeta
+  (rechazado si el calendario del usuario está sincronizado con Google u Outlook).
 - Proyectos (`project.project`) y etiquetas (`crm.tag`, `project.tags`,
   `res.partner.category`): solo crear, sin renombrar ni borrar.
 - Fechas con hora (`AAAA-MM-DD HH:MM`, zona horaria del usuario) en `create_record` y

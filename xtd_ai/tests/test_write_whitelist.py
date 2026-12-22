@@ -64,7 +64,10 @@ class TestWriteWhitelist(XtdAiCase):
 
     def test_wave_1_models_are_registered_by_their_bridge(self):
         specs = self.env["xtd.ai.record.registry"]._xtd_ai_specs()
+        installed = self.env["ir.module.module"]._installed()
         for model, module in WAVE_1.items():
+            if module not in installed:
+                continue  # each bridge is optional
             self.assertIn(model, specs, f"{model} ({module})")
 
     def test_spec_checklist(self):

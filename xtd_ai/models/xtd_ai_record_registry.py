@@ -641,6 +641,25 @@ class XtdAiRecordRegistry(models.AbstractModel):
         return tz.localize(local).astimezone(pytz.utc).replace(tzinfo=None)
 
     @api.model
+    def _xtd_ai_calendar_synced(self):
+        """The user's calendar is synchronised with Google or Outlook: those
+        services email the guests themselves and Odoo cannot stop them."""
+        user = self.env.user
+        # sudo: tokens of the user's own settings, only to know if they exist
+        user_su = user.sudo()
+        for module, token in (
+            ("google", "google_calendar_rtoken"),
+            ("microsoft", "microsoft_calendar_token"),
+        ):
+            if (
+                token in user_su._fields
+                and user_su[token]
+                and getattr(user, f"_get_{module}_sync_status")() == "sync_active"
+            ):
+                return True
+        return False
+
+    @api.model
     def _xtd_ai_resolve_value(self, field, fspec, text, model, record=None):
         if is_red_line_model(field.comodel_name) and field.comodel_name not in (
             "res.users",

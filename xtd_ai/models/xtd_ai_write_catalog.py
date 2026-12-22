@@ -45,7 +45,7 @@ class XtdAiWriteCatalog(models.TransientModel):
                     spec.get("create") and create_risk != "forbidden"
                 ):
                     never.append(label)
-                elif "money" in (create_risk, update_risk):
+                elif "money" in (create_risk, update_risk) or fspec.get("op_class"):
                     card.append(label)
                 else:
                     direct.append(label)

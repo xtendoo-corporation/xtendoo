@@ -42,10 +42,11 @@ class XtdAiRecordRegistry(models.AbstractModel):
                 "allday": {"label": self.env._("Todo el día"), "risk": "low"},
                 "location": {"label": self.env._("Lugar"), "risk": "low"},
                 "description": {"label": self.env._("Descripción"), "risk": "low"},
-                # inviting makes Odoo email the guests (op_class of the model)
+                # always a card; no invitation is emailed (calendar_event.py)
                 "partner_ids": {
                     "label": self.env._("Asistentes"),
                     "risk": "low",
+                    "op_class": "confirm",
                     "domain": [("active", "=", True)],
                 },
                 "user_id": {"risk": "forbidden"},
@@ -89,6 +90,15 @@ class XtdAiRecordRegistry(models.AbstractModel):
             return
         start = vals.get("start") or event.start
         stop = vals.get("stop") or (event.stop if event else None)
+        if self._xtd_ai_guests_of(event, vals) and self._xtd_ai_calendar_synced():
+            raise XtdAiToolError(
+                "forbidden",
+                self.env._(
+                    "El calendario del usuario está sincronizado con Google u Outlook, "
+                    "que avisarían por correo a los invitados: que cree o cambie él "
+                    "el evento con invitados desde el calendario."
+                ),
+            )
         if start and stop and stop < start:
             raise XtdAiToolError(
                 "validation", self.env._("El fin no puede ser anterior al inicio.")
@@ -101,7 +111,7 @@ class XtdAiRecordRegistry(models.AbstractModel):
 
     @api.model
     def _xtd_ai_guests_of(self, event, vals):
-        """Guests (besides the organizer) who would be told about the change."""
+        """Guests (besides the organizer) whose calendar shows the change."""
         organizer = self.env.user.partner_id
         guests = set(
             vals.get("partner_ids")
@@ -140,5 +150,9 @@ class XtdAiRecordRegistry(models.AbstractModel):
             return []
         names = self.env["res.partner"].browse(sorted(guests)).mapped("name")
         return [
-            self.env._("Odoo avisará por correo a los invitados: %s.", ", ".join(names))
+            self.env._(
+                "Invitados del evento: %s. No se les envía ningún correo: la "
+                "invitación o el aviso lo mandas tú desde el evento.",
+                ", ".join(names),
+            )
         ]
