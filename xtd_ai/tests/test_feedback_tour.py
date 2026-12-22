@@ -39,6 +39,9 @@ const $ = (selector) => document.querySelector(selector);
     area.value = "Debería fusionar contactos";
     area.dispatchEvent(new Event("input", {bubbles: true}));
     area.dispatchEvent(new Event("change", {bubbles: true}));
+    if (!form.textContent.includes("Xtendoo usa la IA de Anthropic")) {
+        throw new Error("the consent text is not shown");
+    }
     form.querySelector("[name=consent] input").click();
     $(".modal footer [name=action_send]").click();
     await wait(() => $(".o_notification"), "notification");

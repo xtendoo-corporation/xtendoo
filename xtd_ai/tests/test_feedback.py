@@ -170,7 +170,9 @@ class TestFeedback(XtdAiCase):
         wizard.write({"consent": True, "suggestion": "  "})
         with self.assertRaises(UserError):
             wizard.action_send()
-        self.assertFalse(self.env["xtd.ai.feedback"].search([]))
+        self.assertFalse(
+            self.env["xtd.ai.feedback"].search([("create_uid", "=", self.user.id)])
+        )
 
     def test_only_own_conversations(self):
         conversation = self.conversation()

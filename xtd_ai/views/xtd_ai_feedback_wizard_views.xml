@@ -94,14 +94,14 @@
                     </notebook>
                     <div class="o_xtd_ai_feedback_consent d-flex gap-2 mt-3">
                         <field name="consent" nolabel="1" />
-                        <label for="consent" class="fw-normal">
+                        <span class="o_xtd_ai_feedback_consent_text">
                             Envío a Xtendoo esta sugerencia y lo que se muestra arriba,
                             que puede contener datos de clientes, proveedores o
                             empleados de mi empresa, para analizar y mejorar el
                             asistente. Xtendoo usa la IA de Anthropic para el análisis
                             y borra la conversación y los documentos en un año como
                             máximo.
-                        </label>
+                        </span>
                     </div>
                 </sheet>
                 <footer>

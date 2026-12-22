@@ -1,3 +1,13 @@
+## 19.0.2.16.0
+
+- «Sugerencia de mejora»: desde el menú del chat o bajo cada respuesta, el usuario
+  propone una mejora a Xtendoo. Ve y edita todo lo que se envía (mensajes, documentos
+  y datos técnicos), los nombres se cambian por códigos y da su consentimiento en cada
+  envío. Se entrega activada; sin token no sale nada (queda pendiente). Se apaga en
+  Ajustes y una actualización no la vuelve a encender. Contrato:
+  `docs/xtd_ai/CONTRATO_SUGERENCIAS.md`.
+- Precios de Claude Sonnet 5.6 y Claude Opus 5.6 para el cálculo de coste.
+
 ## 19.0.2.15.0
 
 - Puntos de extensión para skills de usuario (`xtd_ai_user_skill`): `xtd.ai.run`
