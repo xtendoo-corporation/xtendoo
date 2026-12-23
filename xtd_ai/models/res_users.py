@@ -1,4 +1,7 @@
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
+from odoo.exceptions import AccessDenied
+
+AUTOMATION_USER = "xtd_ai.user_xempia"
 
 
 class ResUsers(models.Model):
@@ -43,3 +46,35 @@ class ResUsers(models.Model):
                 self.sudo().xtd_ai_confirm_writes
             )  # sudo: own preference, always readable
         )
+
+    # -- AI user of the automations (XempIA) ---------------------------------
+    @api.model
+    def _xtd_ai_automation_user(self):
+        """The single AI user every automation acts as (empty if it was deleted).
+
+        What a task may do (tools, caps) belongs to the task, not to the user."""
+        user = self.env.ref(AUTOMATION_USER, raise_if_not_found=False)
+        return user.sudo() if user else self.sudo().browse()
+
+    @api.model
+    def _xtd_ai_automation_grant(self, company, groups=()):
+        """Give XempIA what an automation needs, when an administrator enables it.
+
+        :param groups: xmlids of the groups of the task, only the needed ones.
+        """
+        user = self._xtd_ai_automation_user()
+        if user:
+            user.write(
+                {
+                    "company_ids": [Command.link(company.id)],
+                    "group_ids": [
+                        Command.link(self.env.ref(xmlid).id) for xmlid in groups
+                    ],
+                }
+            )
+
+    def _check_credentials(self, credential, env):
+        """XempIA only acts from server code: no password, key or web login."""
+        if self.env.user == self._xtd_ai_automation_user():
+            raise AccessDenied()
+        return super()._check_credentials(credential, env)

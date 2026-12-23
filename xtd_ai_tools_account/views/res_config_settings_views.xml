@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form_mail_bills" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.mail.bills</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="xtd_ai.res_config_settings_view_form_xtd_ai" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='xtd_ai']" position="inside">
+                <block title="Facturas por correo" groups="base.group_system">
+                    <setting
+                        string="Rellenar facturas que llegan al correo automáticamente"
+                        help="XempIA lee el PDF de cada factura que entra por el alias del diario de compras y la deja rellena en borrador, para que la revises. No crea proveedores."
+                        company_dependent="1"
+                    >
+                        <field name="xtd_ai_mail_bills" />
+                        <div class="content-group" invisible="not xtd_ai_mail_bills">
+                            <field
+                                name="xtd_ai_mail_bills_digitized"
+                                invisible="1"
+                            />
+                            <div
+                                class="alert alert-warning mt8"
+                                role="alert"
+                                invisible="not xtd_ai_mail_bills_digitized"
+                            >
+                                La digitalización de XTD está en «automática»:
+                                XempIA no actuará mientras siga así.
+                            </div>
+                            <div
+                                class="alert alert-warning mt8"
+                                role="alert"
+                                invisible="xtd_ai_mail_bills_alias"
+                            >
+                                El diario de compras no tiene alias de correo:
+                                configúralo en Contabilidad, Configuración,
+                                Diarios.
+                            </div>
+                            <div class="mt8" invisible="not xtd_ai_mail_bills_alias">
+                                Enviar las facturas a
+                                <field
+                                    name="xtd_ai_mail_bills_alias"
+                                    class="oe_inline"
+                                />
+                            </div>
+                            <div class="row mt8">
+                                <label
+                                    for="xtd_ai_mail_bills_daily_limit"
+                                    class="col-lg-5"
+                                />
+                                <field name="xtd_ai_mail_bills_daily_limit" />
+                            </div>
+                            <div class="row mt8">
+                                <label
+                                    for="xtd_ai_mail_bills_user_id"
+                                    class="col-lg-5"
+                                />
+                                <field name="xtd_ai_mail_bills_user_id" />
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

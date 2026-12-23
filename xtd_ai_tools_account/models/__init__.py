@@ -4,3 +4,6 @@ from . import xtd_ai_toolbox_account
 from . import xtd_ai_record_registry
 from . import xtd_ai_toolbox_account_reminder
 from . import xtd_ai_toolbox_account_lines
+from . import account_move_mail_bill
+from . import res_company
+from . import res_config_settings
