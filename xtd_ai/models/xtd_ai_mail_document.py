@@ -10,6 +10,8 @@ from datetime import timedelta
 
 from odoo import SUPERUSER_ID, api, fields, models, tools
 
+from odoo.addons.queue_job.exception import RetryableJobError
+
 from .xtd_ai_conversation import ATTACHMENT_MIMETYPES
 
 _logger = logging.getLogger(__name__)
@@ -90,6 +92,35 @@ class XtdAiMailDocumentMixin(models.AbstractModel):
 
     # -- job ------------------------------------------------------------------
     def _xtd_ai_mail_job(self):
+        """One mail document at a time per company: two runs write the same rows
+        (vendor, XempIA) and PostgreSQL would abort one after the AI was paid."""
+        if tools.config["test_enable"] or not self.exists():
+            return self._xtd_ai_mail_process()
+        cr = self.env.cr
+        key = ("xtd_ai_mail_document", self.sudo().company_id.id)
+        cr.execute("SELECT pg_try_advisory_lock(hashtext(%s), %s)", key)
+        if not cr.fetchone()[0]:
+            raise RetryableJobError(
+                "another mail document is being filled",
+                seconds=10,
+                ignore_retry=True,
+            )
+        try:
+            # a new transaction, to see what the previous holder committed
+            cr.commit()  # pylint: disable=invalid-commit
+            self.env.invalidate_all()
+            res = self._xtd_ai_mail_process()
+            self.env.flush_all()
+            cr.commit()  # pylint: disable=invalid-commit
+            return res
+        except Exception:
+            cr.rollback()
+            raise
+        finally:
+            # session lock: it survives commits and rollbacks
+            cr.execute("SELECT pg_advisory_unlock(hashtext(%s), %s)", key)
+
+    def _xtd_ai_mail_process(self):
         record = self.exists()
         if not record:
             return False
@@ -263,6 +294,13 @@ class XtdAiMailDocumentMixin(models.AbstractModel):
             .search([("run_id", "=", run.id), ("tool_name", "=", tool_name)])
         )
         return [call.arguments or {} for call in calls]
+
+    @api.model
+    def _xtd_ai_mail_vat(self, vat):
+        """The audit log masks tax ids: never show the masked one."""
+        if not vat or "***" in vat:
+            return self.env._("el del documento")
+        return vat
 
     # -- trace ----------------------------------------------------------------
     def _xtd_ai_mail_close(self, state, note, activity=True):

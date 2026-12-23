@@ -188,7 +188,7 @@ class PurchaseOrder(models.Model):
                     "existe. Créalo (%(name)s, NIF %(vat)s), ponlo en la solicitud "
                     "y rellénala: el proveedor que figura ahora es provisional.",
                     name=new_vendor.get("name") or "-",
-                    vat=new_vendor.get("vat") or "-",
+                    vat=self._xtd_ai_mail_vat(new_vendor.get("vat")),
                 ),
             )
         return self._xtd_ai_mail_close(

@@ -151,7 +151,7 @@ class AccountMove(models.Model):
                     "XempIA no ha rellenado la factura porque el proveedor no "
                     "existe. Créalo (%(name)s, NIF %(vat)s) y rellena la factura.",
                     name=new_vendor.get("name") or "-",
-                    vat=new_vendor.get("vat") or "-",
+                    vat=self._xtd_ai_mail_vat(new_vendor.get("vat")),
                 ),
             )
         return self._xtd_ai_mail_close(
