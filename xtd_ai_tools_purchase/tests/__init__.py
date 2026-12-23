@@ -7,3 +7,4 @@ from . import test_purchase_lines
 from . import test_rfq_warehouse
 from . import test_rfq_orderpoints
 from . import test_records_supplierinfo
+from . import test_mail_orders
