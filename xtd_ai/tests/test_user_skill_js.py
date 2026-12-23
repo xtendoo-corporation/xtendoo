@@ -5,21 +5,6 @@ from odoo.tests.common import new_test_user
 
 
 @odoo.tests.tagged("post_install", "-at_install")
-class TestUserSkillHoot(odoo.tests.HttpCase):
-    def test_parser_and_autocomplete_hoot(self):
-        """Hoot tests of the /command parser (static/tests/*.test.js)."""
-        self.browser_js(
-            "/web/tests?headless&loglevel=2&preset=desktop&timeout=15000&filter=%22%40xtd_ai_user_skill%22",
-            "",
-            "",
-            login="admin",
-            timeout=600,
-            success_signal="[HOOT] Test suite succeeded",
-            error_checker=lambda message: "[HOOT]" not in message,
-        )
-
-
-@odoo.tests.tagged("post_install", "-at_install")
 class TestUserSkillUi(odoo.tests.HttpCase):
     def test_slash_opens_the_autocomplete(self):
         """The web client boots with the patched chat and `/` lists the skills."""

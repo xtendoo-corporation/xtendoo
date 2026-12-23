@@ -4,7 +4,7 @@
         "Asistente de IA integrado en Odoo: pasarela de seguridad, agente con "
         "Claude y chat"
     ),
-    "version": "19.0.2.19.0",
+    "version": "19.0.2.20.0",
     "category": "Productivity",
     "author": "Xtendoo",
     "website": "https://xtendoo.es",
@@ -29,6 +29,12 @@
         "views/res_config_settings_feedback_views.xml",
         "views/menus.xml",
         "views/chat_menus.xml",
+        "views/apps_views.xml",
+        "wizards/xtd_ai_user_skill_reject_views.xml",
+        "views/xtd_ai_user_skill_views.xml",
+        "views/xtd_ai_run_views.xml",
+        "views/res_config_settings_user_skill_views.xml",
+        "views/user_skill_menus.xml",
     ],
     "assets": {
         "web.assets_backend": [
@@ -38,6 +44,7 @@
             "xtd_ai/static/src/js/chat_window.esm.js",
             "xtd_ai/static/src/js/chat_app.esm.js",
             "xtd_ai/static/src/js/chat_systray.esm.js",
+            "xtd_ai/static/src/js/chat_skills.esm.js",
             "xtd_ai/static/src/xml/*.xml",
             "xtd_ai/static/src/scss/*.scss",
         ],

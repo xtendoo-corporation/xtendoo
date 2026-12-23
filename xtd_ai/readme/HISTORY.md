@@ -1,3 +1,10 @@
+## 19.0.2.20.0
+
+- Las skills de usuario (`/comando`) forman parte de «Agente IA»: desaparece el módulo
+  `xtd_ai_user_skill`. Al actualizar `xtd_ai` sus datos e identificadores pasan a
+  `xtd_ai` sin desinstalarlo.
+- Las extensiones `xtd_ai_tools_*` ya no aparecen en la pantalla de Aplicaciones.
+
 ## 19.0.2.17.0
 
 Ampliación de la lista de escritura (ola 2), cada una en el puente de su módulo:

@@ -12,3 +12,6 @@ access_xtd_ai_feedback_user,xtd.ai.feedback user,model_xtd_ai_feedback,group_xtd
 access_xtd_ai_feedback_wizard_user,xtd.ai.feedback.wizard user,model_xtd_ai_feedback_wizard,group_xtd_ai_user,1,1,1,1
 access_xtd_ai_feedback_wizard_line_user,xtd.ai.feedback.wizard.line user,model_xtd_ai_feedback_wizard_line,group_xtd_ai_user,1,1,1,1
 access_xtd_ai_feedback_wizard_file_user,xtd.ai.feedback.wizard.file user,model_xtd_ai_feedback_wizard_file,group_xtd_ai_user,1,1,1,1
+access_xtd_ai_user_skill_user,xtd.ai.user.skill user,model_xtd_ai_user_skill,xtd_ai.group_xtd_ai_user,1,0,0,0
+access_xtd_ai_user_skill_author,xtd.ai.user.skill author,model_xtd_ai_user_skill,group_xtd_ai_skill_author,1,1,1,1
+access_xtd_ai_user_skill_reject_wizard_manager,xtd.ai.user.skill.reject.wizard manager,model_xtd_ai_user_skill_reject_wizard,xtd_ai.group_xtd_ai_manager,1,1,1,1

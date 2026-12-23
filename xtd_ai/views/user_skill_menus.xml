@@ -12,7 +12,7 @@
         parent="menu_xtd_ai_user_skill_root"
         action="action_xtd_ai_user_skill_mine"
         sequence="10"
-        groups="xtd_ai_user_skill.group_xtd_ai_skill_author"
+        groups="xtd_ai.group_xtd_ai_skill_author"
     />
     <menuitem
         id="menu_xtd_ai_user_skill_example"
@@ -20,7 +20,7 @@
         parent="menu_xtd_ai_user_skill_root"
         action="server_action_xtd_ai_user_skill_example"
         sequence="20"
-        groups="xtd_ai_user_skill.group_xtd_ai_skill_author"
+        groups="xtd_ai.group_xtd_ai_skill_author"
     />
     <menuitem
         id="menu_xtd_ai_user_skill_company"

@@ -5,7 +5,7 @@ from odoo.tests.common import new_test_user
 
 from odoo.addons.xtd_ai.tests.common import AI_GROUPS
 
-from .common import UserSkillCase
+from .common_user_skill import UserSkillCase
 
 
 @tagged("post_install", "-at_install")

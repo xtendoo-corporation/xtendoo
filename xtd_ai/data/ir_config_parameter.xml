@@ -46,4 +46,17 @@
         <field name="key">xtd_ai.feedback_url</field>
         <field name="value">https://www.xtendoo.es</field>
     </record>
+    <!-- User skills (/command) -->
+    <record id="param_user_skills_enabled" model="ir.config_parameter">
+        <field name="key">xtd_ai.user_skills_enabled</field>
+        <field name="value">True</field>
+    </record>
+    <record id="param_user_skill_max_chars" model="ir.config_parameter">
+        <field name="key">xtd_ai.user_skill.max_chars</field>
+        <field name="value">4000</field>
+    </record>
+    <record id="param_user_skill_max_runs_day" model="ir.config_parameter">
+        <field name="key">xtd_ai.user_skill.max_runs_day</field>
+        <field name="value">50</field>
+    </record>
 </odoo>
