@@ -163,7 +163,7 @@ class TestMailBills(XtdAiAccountCase):
             "in_invoice", self.vendor, 10, "2026-02-01", post=False
         )
         with trap_jobs() as trap:
-            move.with_context(from_alias=True)._xtd_ai_mail_bill_enqueue()
+            move.with_context(from_alias=True)._xtd_ai_mail_enqueue()
         trap.assert_jobs_count(0)
 
     def test_job_function_allows_commit(self):

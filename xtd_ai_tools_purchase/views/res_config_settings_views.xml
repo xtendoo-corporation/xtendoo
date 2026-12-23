@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form_mail_po" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.mail.po</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="xtd_ai.res_config_settings_view_form_xtd_ai" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='xtd_ai']" position="inside">
+                <block title="Presupuestos de compra por correo" groups="base.group_system">
+                    <setting
+                        string="Rellenar presupuestos que llegan al correo automáticamente"
+                        help="Cada correo que entra por el alias crea una solicitud de presupuesto en borrador y XempIA la rellena con el documento adjunto, para que la revises. No crea proveedores ni productos, no confirma ni envía."
+                        company_dependent="1"
+                    >
+                        <field name="xtd_ai_mail_po" />
+                        <div class="content-group" invisible="not xtd_ai_mail_po">
+                            <div class="row mt8">
+                                <label
+                                    for="xtd_ai_mail_po_alias_name"
+                                    class="col-lg-5"
+                                />
+                                <field
+                                    name="xtd_ai_mail_po_alias_name"
+                                    placeholder="presupuestos"
+                                />
+                            </div>
+                            <div
+                                class="alert alert-warning mt8"
+                                role="alert"
+                                invisible="xtd_ai_mail_po_alias_name"
+                            >
+                                Escribe el alias y guarda: sin él no llega ningún
+                                presupuesto.
+                            </div>
+                            <div class="mt8" invisible="not xtd_ai_mail_po_alias_email">
+                                Enviar los presupuestos a
+                                <field
+                                    name="xtd_ai_mail_po_alias_email"
+                                    class="oe_inline"
+                                />
+                            </div>
+                            <div class="row mt8">
+                                <label
+                                    for="xtd_ai_mail_po_daily_limit"
+                                    class="col-lg-5"
+                                />
+                                <field name="xtd_ai_mail_po_daily_limit" />
+                            </div>
+                            <div class="row mt8">
+                                <label
+                                    for="xtd_ai_mail_po_user_id"
+                                    class="col-lg-5"
+                                />
+                                <field name="xtd_ai_mail_po_user_id" />
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
