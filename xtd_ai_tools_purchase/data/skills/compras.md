@@ -2,7 +2,7 @@
 
 Herramientas: `search_purchase_orders`, `get_purchase_order`,
 `search_purchase_order_lines`, `purchase_report`,
-`create_purchase_rfq`, `create_purchase_rfq_from_orderpoints`, `update_record`, `confirm_purchase_order`, `cancel_purchase_rfq`.
+`create_purchase_rfq`, `create_purchase_rfq_from_orderpoints`, `fill_purchase_order`, `update_record`, `confirm_purchase_order`, `cancel_purchase_rfq`.
 Proveedores y productos: `search_partners`, `search_products`.
 
 ## Qué hacer
@@ -83,6 +83,21 @@ pedido concreto sigue siendo `get_purchase_order`. Solo lectura.
 van siempre con tarjeta** (alimentan compras y reposición). Si ya existe un precio de ese
 proveedor para el producto y la cantidad mínima, edítalo en lugar de crear otro. El
 proveedor de un precio existente no se cambia: crea uno nuevo.
+
+## Rellenar un pedido desde un documento
+
+Un pedido de compra en borrador con un documento adjunto (presupuesto, proforma o
+pedido del proveedor, p. ej. llegado por correo) se rellena con `fill_purchase_order`:
+
+1. Lee el documento con `get_record_attachments`.
+2. Proveedor del documento con `search_partners` (por NIF si lo trae). Si no existe,
+   `partner_id` 0 y sus datos en `new_partner`. Un pedido vacío toma el proveedor del
+   documento aunque tenga otro provisional.
+3. Cada línea con `search_products` (referencia, código del proveedor o nombre). Si no
+   hay producto claro, la línea va sin `product_id` y con `description`: queda como nota
+   para que una persona elija el producto. Nunca inventes ni crees productos.
+4. Cantidades, precios y descuentos tal como vienen en el documento; si no hay precio,
+   omítelo (XTD usa la tarifa del proveedor).
 
 ## Conversaciones modelo
 
