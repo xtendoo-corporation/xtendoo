@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <!-- The one AI user of the automations (mail bills today). It has no password
+         and cannot log in; each automation grants what it needs when enabled. -->
+    <record
+        id="user_xempia"
+        model="res.users"
+        context="{'no_reset_password': True}"
+    >
+        <field name="name">XempIA</field>
+        <field name="login">__xempia__</field>
+        <field
+            name="group_ids"
+            eval="[Command.set([ref('base.group_user'), ref('xtd_ai.group_xtd_ai_user')])]"
+        />
+        <field name="notification_type">inbox</field>
+    </record>
+</odoo>

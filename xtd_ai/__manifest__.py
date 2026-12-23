@@ -4,7 +4,7 @@
         "Asistente de IA integrado en Odoo: pasarela de seguridad, agente con "
         "Claude y chat"
     ),
-    "version": "19.0.2.17.0",
+    "version": "19.0.2.18.0",
     "category": "Productivity",
     "author": "Xtendoo",
     "website": "https://xtendoo.es",
@@ -13,6 +13,7 @@
     "data": [
         "security/security.xml",
         "security/ir.model.access.csv",
+        "data/res_users_data.xml",
         "data/ir_config_parameter.xml",
         "data/ir_cron.xml",
         "data/queue_job_data.xml",

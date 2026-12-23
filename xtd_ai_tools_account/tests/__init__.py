@@ -9,3 +9,4 @@ from . import test_records_account
 from . import test_reminder
 from . import test_guard_context
 from . import test_invoice_lines
+from . import test_mail_bills
