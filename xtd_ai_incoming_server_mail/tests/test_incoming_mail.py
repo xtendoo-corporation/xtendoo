@@ -67,6 +67,14 @@ class TestIncomingMailAi(XtdAiAccountCase):
         self.assertIn("factura.pdf", pdf.mapped("name"))
         trap.assert_jobs_count(0)
 
+    def test_forwarded_by_an_internal_user(self):
+        # the gateway runs as the sender in sudo, which drops default_* keys
+        self.biller.partner_id.email = "contabilidad@cliente-prueba.example"
+        with trap_jobs():
+            move = self.process(raw_mail(sender="contabilidad@cliente-prueba.example"))
+        self.assertEqual(move.move_type, "in_invoice")
+        self.assertEqual(move.journal_id, self.journal)
+
     # -- with AI ---------------------------------------------------------
     def test_ai_check_needs_a_user(self):
         with self.assertRaises(ValidationError):
@@ -90,7 +98,10 @@ class TestIncomingMailAi(XtdAiAccountCase):
         provider = FakeProvider(
             [
                 tool_response(
-                    ("get_record_attachments", {"model": "account.move", "res_id": move.id})
+                    (
+                        "get_record_attachments",
+                        {"model": "account.move", "res_id": move.id},
+                    )
                 ),
                 tool_response(
                     (
@@ -129,11 +140,15 @@ class TestIncomingMailAi(XtdAiAccountCase):
         self.assertEqual(action.state, "confirmed")
 
     def test_other_record_card_is_not_applied(self):
-        other = self.env["account.move"].with_company(self.company).create(
-            {"move_type": "in_invoice"}
+        other = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create({"move_type": "in_invoice"})
         )
-        move = self.env["account.move"].with_company(self.company).create(
-            {"move_type": "in_invoice"}
+        move = (
+            self.env["account.move"]
+            .with_company(self.company)
+            .create({"move_type": "in_invoice"})
         )
         action = self.env["xtd.ai.pending_action"].new(
             {"tool_name": "fill_vendor_bill", "arguments": {"move_id": other.id}}

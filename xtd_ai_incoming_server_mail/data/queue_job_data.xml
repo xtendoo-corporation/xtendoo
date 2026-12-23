@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- the AI run commits (like xtd_ai's own job): queue_job forbids it otherwise -->
+    <record id="job_function_xtd_ai_incoming_run" model="queue.job.function">
+        <field name="model_id" ref="mail.model_fetchmail_server" />
+        <field name="method">_xtd_ai_incoming_run</field>
+        <field name="channel_id" ref="xtd_ai.channel_xtd_ai" />
+        <field name="allow_commit" eval="True" />
+    </record>
+</odoo>
