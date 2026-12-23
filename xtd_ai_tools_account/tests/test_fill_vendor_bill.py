@@ -324,3 +324,17 @@ class TestFillVendorBill(XtdAiAccountCase):
         self.assertNotIn("attachment_id", tool["inputSchema"]["properties"])
         self.assertIn("move_id", tool["inputSchema"]["required"])
         json.dumps(tool)
+
+    def test_lines_must_bring_the_concept_of_the_document(self):
+        move = self.draft_bill()
+        run, _token = self.start_run(self.biller)
+        args = self.fill_args(move)
+        args["lines"] = [{"tax": self.percent, "quantity": 100, "price_unit": 0.95}]
+        structured = self.agent_call(self.biller, run, "fill_vendor_bill", args)
+        self.assertEqual(structured["error"]["code"], "validation", structured)
+        self.assertIn("'description'", structured["error"]["message"])
+        self.assertFalse(move.invoice_line_ids)
+        _status, response = self.rpc(self.biller, run, "tools/list", {})
+        tool = {t["name"]: t for t in response["result"]["tools"]}["fill_vendor_bill"]
+        items = tool["inputSchema"]["properties"]["lines"]["items"]
+        self.assertIn("description", items["required"])

@@ -233,6 +233,23 @@ _ENTRY_LINE_SCHEMA = _obj(
 )
 
 
+_FILL_LINE_SCHEMA = _LINE_SCHEMA | {
+    "properties": _LINE_SCHEMA["properties"]
+    | {
+        "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": (
+                "Concepto de la línea tal como aparece en el documento (obligatorio, "
+                "también si hay product_id). Cópialo; no lo inventes."
+            ),
+        }
+    },
+    "required": ["description", "quantity"],
+}
+
+
 def _fill_schema():
     """Schema of ``fill_vendor_bill``: the data of a vendor bill read from a document
     plus the invoice to fill. The company is the invoice's, and the document already
@@ -253,6 +270,9 @@ def _fill_schema():
             ),
         },
         **properties,
+        # read from a document: every line has a concept there, and only a
+        # required key is sure to arrive (the model omits optional ones)
+        "lines": properties["lines"] | {"items": _FILL_LINE_SCHEMA},
         "on_existing_lines": {
             "type": "string",
             "enum": ["append", "replace"],
@@ -1106,7 +1126,10 @@ class XtdAiToolboxAccount(models.AbstractModel):
                 raise XtdAiToolError(
                     "validation",
                     self.env._(
-                        "La línea %s necesita un producto o una descripción.", index
+                        "La línea %s necesita `description` (el concepto tal como "
+                        "aparece en el documento) o `product_id`. No lo inventes: si "
+                        "no hay documento, pregunta al usuario.",
+                        index,
                     ),
                 )
             if "price_unit" in line:
@@ -1586,8 +1609,9 @@ class XtdAiToolboxAccount(models.AbstractModel):
             "Rellena una factura de proveedor que YA existe y está en BORRADOR "
             "(normalmente vacía y con su PDF adjunto) con los datos de un documento: "
             "proveedor, ref (número de la factura del proveedor), invoice_date, "
-            "invoice_date_due opcional y líneas (cantidad, producto o descripción, "
-            "price_unit, discount %, tax IVA %). move_id es la factura abierta. "
+            "invoice_date_due opcional y líneas (description = concepto copiado "
+            "del documento, cantidad, product_id opcional, price_unit, discount %, "
+            "tax IVA %). move_id es la factura abierta. "
             "SIEMPRE pide tarjeta de confirmación. Si la factura ya tiene líneas se "
             "rechaza hasta que el usuario decida: on_existing_lines=append (las "
             "conserva y añade) o replace (las sustituye). No cambia el proveedor de "
