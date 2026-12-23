@@ -1,6 +1,6 @@
 import logging
 
-from odoo import Command, api, fields, models
+from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 _logger = logging.getLogger(__name__)
@@ -58,7 +58,11 @@ class FetchmailServer(models.Model):
     # ------------------------------------------------------------------
     def _xtd_ai_incoming_server(self):
         """Server that is delivering the mail being processed (from the context)."""
-        server_id = self.env.context.get("default_fetchmail_server_id")
+        context = self.env.context
+        # see mail.thread.message_process: the default_* key is lost in sudo
+        server_id = context.get("xtd_fetchmail_server_id") or context.get(
+            "default_fetchmail_server_id"
+        )
         return self.browse(server_id).exists() if server_id else self.browse()
 
     def _xtd_ai_incoming_enqueue(self, record):
@@ -120,7 +124,7 @@ class FetchmailServer(models.Model):
                 )
             else:
                 note = self.env._("La IA no ha encontrado datos que aplicar.")
-        except Exception as exc:  # noqa: BLE001 - leave a trace, never lose the mail
+        except Exception as exc:
             _logger.exception("Incoming mail AI run failed for %s,%s", model, res_id)
             note = self.env._("Error al procesar el adjunto con la IA: %s", exc)
         if note and hasattr(record, "message_post"):
