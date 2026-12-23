@@ -111,6 +111,8 @@ borrador abierta (su id es el de la pantalla). Es `fill_vendor_bill`, no
    si el proveedor no existe, `partner_id` 0 y `new_partner`. Cabecera, líneas,
    descuentos e impuestos, como en el apartado de adjuntos de arriba (`ref`,
    `invoice_date`, `invoice_date_due`, `tax` en %).
+   Cada línea lleva `description`: el concepto tal como aparece en el documento (también
+   si hay `product_id`, o si `search_products` no encontró nada). Nunca inventado.
 4. Todo lo que falte o sea dudoso (importes con impuestos, cantidades, qué IVA): una
    sola pregunta con todo junto, antes de llamar.
 5. Si la factura YA tiene líneas, no las toques sin permiso: pregunta si las conservas y
