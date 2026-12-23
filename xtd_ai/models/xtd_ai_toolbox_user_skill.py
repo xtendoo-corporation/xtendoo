@@ -98,7 +98,7 @@ class XtdAiToolboxUserSkill(models.AbstractModel):
         },
         kind="create",
         skill="skills",
-        groups=["xtd_ai_user_skill.group_xtd_ai_skill_author"],
+        groups=["xtd_ai.group_xtd_ai_skill_author"],
         visible="_xtd_ai_user_skills_visible",
         preview="_xtd_ai_preview_propose_user_skill",
     )

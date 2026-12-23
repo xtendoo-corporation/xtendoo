@@ -6,7 +6,7 @@ class ResConfigSettings(models.TransientModel):
 
     group_xtd_ai_skill_author = fields.Boolean(
         string="Los usuarios pueden crear skills",
-        implied_group="xtd_ai_user_skill.group_xtd_ai_skill_author",
+        implied_group="xtd_ai.group_xtd_ai_skill_author",
         group="xtd_ai.group_xtd_ai_user",
         help="Cualquier usuario del agente IA puede crear sus propias skills. "
         "Compartirlas con los demás siempre necesita la aprobación de un "

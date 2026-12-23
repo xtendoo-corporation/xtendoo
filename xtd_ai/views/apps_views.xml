@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- The tool extensions (auto_install) are part of «Agente IA»: keep them out
+    of the Apps screen. Only the action is filtered: the modules stay visible to
+    the server, so installation, upgrades and «Update Apps List» are not affected. -->
+    <record id="base.open_module_tree" model="ir.actions.act_window">
+        <field name="domain">[('name', 'not =like', 'xtd_ai_tools_%')]</field>
+    </record>
+</odoo>

@@ -548,7 +548,7 @@ class XtdAiUserSkill(models.Model):
 
     @api.model
     def _xtd_ai_check_author(self):
-        if not self.env.user.has_group("xtd_ai_user_skill.group_xtd_ai_skill_author"):
+        if not self.env.user.has_group("xtd_ai.group_xtd_ai_skill_author"):
             raise AccessError(self.env._("No puedes crear skills."))
         if not self._xtd_ai_enabled():
             raise UserError(self.env._("Las skills de usuario están desactivadas."))

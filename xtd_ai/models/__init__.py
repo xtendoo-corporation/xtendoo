@@ -31,3 +31,12 @@ from . import xtd_ai_usage_report
 from . import xtd_ai_write_catalog
 from . import xtd_ai_feedback
 from . import xtd_ai_feedback_wizard
+from . import xtd_ai_user_skill
+from . import xtd_ai_run_user_skill
+from . import xtd_ai_message_user_skill
+from . import xtd_ai_conversation_user_skill
+from . import xtd_ai_toolbox_skill_scope
+from . import xtd_ai_toolbox_user_skill
+from . import res_config_settings_user_skill
+from . import res_users_user_skill
+from . import xtd_ai_feedback_wizard_user_skill

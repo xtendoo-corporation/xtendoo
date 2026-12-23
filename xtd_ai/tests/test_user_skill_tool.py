@@ -1,6 +1,6 @@
 from odoo.tests import tagged
 
-from .common import UserSkillCase
+from .common_user_skill import UserSkillCase
 
 
 @tagged("post_install", "-at_install")

@@ -1,6 +1,6 @@
 import {describe, expect, test} from "@odoo/hoot";
 
-import {filterSkills, parseSkillText} from "@xtd_ai_user_skill/js/chat_skills.esm";
+import {filterSkills, parseSkillText} from "@xtd_ai/js/chat_skills.esm";
 
 const SKILLS = [
     {command: "lee-facturas", name: "Leer facturas"},

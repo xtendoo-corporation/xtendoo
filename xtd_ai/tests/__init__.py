@@ -41,3 +41,10 @@ from . import test_records_partner_category
 from . import test_write_whitelist
 from . import test_feedback
 from . import test_feedback_tour
+from . import test_user_skill
+from . import test_user_skill_run
+from . import test_user_skill_chat
+from . import test_user_skill_tool
+from . import test_user_skill_js
+from . import test_user_skill_lee_facturas
+from . import test_apps_screen

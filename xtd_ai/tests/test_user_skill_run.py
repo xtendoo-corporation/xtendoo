@@ -1,7 +1,7 @@
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
-from .common import UserSkillCase
+from .common_user_skill import UserSkillCase
 
 
 @tagged("post_install", "-at_install")
@@ -225,7 +225,7 @@ class TestUserSkillRun(UserSkillCase):
         settings.execute()
         self.env.invalidate_all()
         self.assertFalse(
-            self.user2.has_group("xtd_ai_user_skill.group_xtd_ai_skill_author")
+            self.user2.has_group("xtd_ai.group_xtd_ai_skill_author")
         )
         with self.assertRaises(AccessError):
             self.make_skill(user=self.user2, command="no-puedo")
