@@ -76,6 +76,20 @@ class TestIncomingPurchase(XtdAiCase):
         self.assertIn("pedido.pdf", pdf.mapped("name"))
         trap.assert_jobs_count(0)
 
+    def test_numbered_in_spanish(self):
+        # purchase compares the name with _("New") translated in ITS module
+        self.env["res.lang"]._activate_lang("es_ES")
+        self.env["ir.module.module"].search(
+            [("name", "=", "purchase")]
+        )._update_translations(["es_ES"])
+        thread = self.env["mail.thread"].with_context(
+            lang="es_ES", default_fetchmail_server_id=self.server.id
+        )
+        with trap_jobs():
+            order_id = thread.message_process("purchase.order", raw_mail())
+        order = self.env["purchase.order"].browse(order_id)
+        self.assertNotIn(order.name, ("New", "Nuevo", "/", "Pedido 4711"))
+
     def test_known_sender_is_the_provisional_vendor(self):
         self.vendor.email = "ventas@proveedor-correo.example"
         with trap_jobs():

@@ -26,8 +26,12 @@ class PurchaseOrder(models.Model):
             custom_values.setdefault(
                 "payment_term_id", partner.property_supplier_payment_term_id.id
             )
-        # purchase numbers the order only when the name is the "New" placeholder
-        custom_values.setdefault("name", self.env._("New"))
+        # purchase only numbers an order named _("New") in ITS translation (e.g.
+        # «Nuevo»), so a placeholder from here is kept as is: take the number here
+        if not custom_values.get("name"):
+            custom_values["name"] = (
+                self.env["ir.sequence"].next_by_code("purchase.order") or "/"
+            )
         order = super().message_new(msg_dict, custom_values=custom_values)
         if server and server.xtd_ai_enabled:
             server._xtd_ai_incoming_enqueue(order)

@@ -4,7 +4,7 @@
         "Crea un pedido de compra en borrador desde el correo entrante y, si se "
         "marca, el agente xtd_ai lee el documento adjunto y lo rellena"
     ),
-    "version": "19.0.1.0.0",
+    "version": "19.0.1.0.1",
     "category": "Purchases",
     "author": "Xtendoo",
     "website": "https://xtendoo.es",
