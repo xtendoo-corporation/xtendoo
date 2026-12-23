@@ -3,7 +3,7 @@
 
 {
     "name": "Mail Gateway WhatsApp - Chatter Integration",
-    "version": "19.0.1.2.1",
+    "version": "19.0.1.2.2",
     "category": "Social",
     "summary": "Add WhatsApp button to chatter for mail_gateway_whatsapp",
     "author": "Xtendoo",
