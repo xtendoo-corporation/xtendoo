@@ -108,6 +108,13 @@ test("shows accounts, loads lines on demand, filters reload", async () => {
   expect.verifySteps(["xtd.general.ledger.get_accounts"]);
   expect(".o_xt_gl_comparison_cell").toHaveCount(0);
 
+  expect(".o_xt_gl_filters").toHaveCount(1);
+  await contains(".o_xt_gl_filters").click();
+  expect(".modal-title").toHaveText("Filtros del libro mayor");
+  expect(".modal .o_multi_record_selector").toHaveCount(2);
+  await contains(".modal .o_xt_gl_filters_apply").click();
+  expect.verifySteps(["xtd.general.ledger.get_accounts"]);
+
   await contains(".o_xt_gl_hide_zero").click();
   expect.verifySteps(["xtd.general.ledger.get_accounts"]);
 

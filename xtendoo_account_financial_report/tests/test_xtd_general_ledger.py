@@ -165,6 +165,61 @@ class TestXtdGeneralLedger(TransactionCase):
         )
         self.assertEqual(len(options["comparison_ranges"]), 3)
 
+    def test_partner_and_analytic_filters(self):
+        partner = self.env["res.partner"].create({"name": "XTD GL partner"})
+        move = self.env["account.move"].create(
+            {
+                "date": "2031-03-15",
+                "journal_id": self.journal.id,
+                "line_ids": [
+                    Command.create(
+                        {"account_id": self.expense.id, "debit": 7.0, "partner_id": partner.id}
+                    ),
+                    Command.create({"account_id": self.bank.id, "credit": 7.0}),
+                ],
+            }
+        )
+        move.action_post()
+        rows, _data = self._rows({"partner_ids": partner.ids})
+        self.assertEqual(rows[self.expense.id]["debit"], 7.0)
+        lines = self.service.get_lines(
+            {**OPTIONS, "partner_ids": partner.ids}, self.expense.id
+        )["lines"]
+        self.assertEqual(len(lines), 1)
+        self.assertEqual(lines[0]["partner"], partner.name)
+        plan = self.env["account.analytic.plan"].create({"name": "XTD GL plan"})
+        analytic = self.env["account.analytic.account"].create(
+            {"name": "XTD GL analytic", "plan_id": plan.id}
+        )
+        tagged = self.env["account.move"].create(
+            {
+                "date": "2031-03-16",
+                "journal_id": self.journal.id,
+                "line_ids": [
+                    Command.create(
+                        {
+                            "account_id": self.expense.id,
+                            "debit": 3.0,
+                            "analytic_distribution": {str(analytic.id): 100},
+                        }
+                    ),
+                    Command.create({"account_id": self.bank.id, "credit": 3.0}),
+                ],
+            }
+        )
+        tagged.action_post()
+        rows, _data = self._rows({"analytic_ids": analytic.ids})
+        self.assertEqual(rows[self.expense.id]["debit"], 3.0)
+        action = self.service.action_open_move_lines(
+            {**OPTIONS, "analytic_ids": analytic.ids}, self.expense.id
+        )
+        self.assertEqual(len(self.env["account.move.line"].search(action["domain"])), 1)
+
+    def test_running_balance_with_offset_matches_sql_sum(self):
+        # The balance carried into page 2 comes from a database SUM.
+        second = self.service.get_lines(OPTIONS, self.expense.id, offset=2, limit=5)
+        self.assertEqual(second["lines"][0]["balance"], 155.0)
+
     def test_journal_filter(self):
         other = self.env["account.journal"].search(
             [("company_id", "=", self.company.id), ("id", "!=", self.journal.id)], limit=1

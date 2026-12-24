@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
+    <t t-name="xtendoo_account_financial_report.GeneralLedgerFilters">
+        <Dialog title="'Filtros del libro mayor'" size="'md'">
+            <div class="mb-3">
+                <label class="form-label fw-bold">Empresas (contactos)</label>
+                <MultiRecordSelector resModel="'res.partner'" resIds="state.partner_ids"
+                    update="(resIds) => this.update('partner_ids', resIds)" placeholder="'Todos los contactos'" />
+            </div>
+            <div class="mb-2">
+                <label class="form-label fw-bold">Cuentas analíticas</label>
+                <MultiRecordSelector resModel="'account.analytic.account'" resIds="state.analytic_ids"
+                    update="(resIds) => this.update('analytic_ids', resIds)" placeholder="'Todas las cuentas analíticas'" />
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary o_xt_gl_filters_apply" t-on-click="apply">Aplicar</button>
+                <button class="btn btn-secondary" t-on-click="clear">Limpiar</button>
+                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+            </t>
+        </Dialog>
+    </t>
+
     <t t-name="xtendoo_account_financial_report.GeneralLedger">
         <div class="o_action h-100 d-flex flex-column overflow-hidden o_xt_gl bg-view">
             <div class="o_control_panel border-bottom p-2">
@@ -63,6 +83,10 @@
                             </t>
                         </t>
                     </Dropdown>
+                    <button class="btn btn-secondary btn-sm text-nowrap o_xt_gl_filters" t-on-click="openFilters">
+                        <i class="fa fa-filter" /> Filtros
+                        <span t-if="extraFilterCount" class="badge text-bg-primary ms-1" t-out="extraFilterCount" />
+                    </button>
                     <div class="form-check form-switch mb-0 ms-1">
                         <input type="checkbox" class="form-check-input o_xt_gl_hide_zero" id="xt_gl_hide_zero"
                             t-att-checked="state.options.hide_zero" t-on-change="toggleHideZero" />

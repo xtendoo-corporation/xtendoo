@@ -1,4 +1,6 @@
 import {Component, onWillStart, useState} from "@odoo/owl";
+import {Dialog} from "@web/core/dialog/dialog";
+import {MultiRecordSelector} from "@web/core/record_selectors/multi_record_selector";
 import {browser} from "@web/core/browser/browser";
 import {Dropdown} from "@web/core/dropdown/dropdown";
 import {DropdownItem} from "@web/core/dropdown/dropdown_item";
@@ -19,10 +21,46 @@ const SESSION_OPTION_KEYS = [
   "comparison",
   "comparison_periods",
   "journal_ids",
+  "partner_ids",
+  "analytic_ids",
   "hide_zero",
 ];
 // "Expand all" would fire one request per account: keep it reasonable.
 const EXPAND_ALL_LIMIT = 30;
+
+export class XtdGeneralLedgerFilters extends Component {
+  static template = "xtendoo_account_financial_report.GeneralLedgerFilters";
+  static components = {Dialog, MultiRecordSelector};
+  static props = {
+    close: Function,
+    options: Object,
+    onApply: Function,
+  };
+
+  setup() {
+    this.state = useState({
+      partner_ids: [...(this.props.options.partner_ids || [])],
+      analytic_ids: [...(this.props.options.analytic_ids || [])],
+    });
+  }
+
+  update(key, resIds) {
+    this.state[key] = resIds;
+  }
+
+  clear() {
+    this.state.partner_ids = [];
+    this.state.analytic_ids = [];
+  }
+
+  apply() {
+    this.props.onApply({
+      partner_ids: this.state.partner_ids,
+      analytic_ids: this.state.analytic_ids,
+    });
+    this.props.close();
+  }
+}
 
 export class XtdGeneralLedger extends Component {
   static template = "xtendoo_account_financial_report.GeneralLedger";
@@ -33,6 +71,7 @@ export class XtdGeneralLedger extends Component {
     this.orm = useService("orm");
     this.action = useService("action");
     this.notification = useService("notification");
+    this.dialog = useService("dialog");
     this.state = useState({
       loading: true,
       options: {},
@@ -174,6 +213,18 @@ export class XtdGeneralLedger extends Component {
       selected.add(id);
     }
     this.load({journal_ids: [...selected]});
+  }
+
+  get extraFilterCount() {
+    const options = this.state.options;
+    return (options.partner_ids || []).length + (options.analytic_ids || []).length;
+  }
+
+  openFilters() {
+    this.dialog.add(XtdGeneralLedgerFilters, {
+      options: this.state.options,
+      onApply: (changes) => this.load(changes),
+    });
   }
 
   clearJournals() {

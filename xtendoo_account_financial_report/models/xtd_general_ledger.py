@@ -3,9 +3,9 @@ from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
-from odoo.tools import date_utils, float_is_zero
+from odoo.tools import SQL, date_utils, float_is_zero
 
 PERIOD_TYPES = ("year", "quarter", "month", "custom")
 COMPARISONS = ("none", "previous_period", "previous_year")
@@ -54,6 +54,11 @@ class XtdGeneralLedger(models.AbstractModel):
         return year_start, year_end
 
     @api.model
+    def _existing_ids(self, model, ids):
+        ids = [int(rec_id) for rec_id in ids or [] if isinstance(rec_id, int)]
+        return self.env[model].browse(ids).exists().ids
+
+    @api.model
     def _get_comparison_ranges(self, date_from, date_to, mode, count):
         """Earlier periods of the same length, calendar aware for whole months."""
         full_months = date_from.day == 1 and date_to == date_to + relativedelta(day=31)
@@ -98,6 +103,10 @@ class XtdGeneralLedger(models.AbstractModel):
             if journal_id in journals.ids
         ]
         target_move = options.get("target_move")
+        partner_ids = self._existing_ids("res.partner", options.get("partner_ids"))
+        analytic_ids = self._existing_ids(
+            "account.analytic.account", options.get("analytic_ids")
+        )
         comparison = options.get("comparison")
         if comparison not in COMPARISONS:
             comparison = "none"
@@ -127,6 +136,8 @@ class XtdGeneralLedger(models.AbstractModel):
             "date_to": fields.Date.to_string(date_to),
             "target_move": target_move if target_move in ("posted", "all") else "posted",
             "journal_ids": journal_ids,
+            "partner_ids": partner_ids,
+            "analytic_ids": analytic_ids,
             "hide_zero": bool(options.get("hide_zero", True)),
             "search": (options.get("search") or "").strip(),
             "company_ids": company_ids,
@@ -154,6 +165,10 @@ class XtdGeneralLedger(models.AbstractModel):
         )
         if options.get("journal_ids"):
             domain &= Domain("journal_id", "in", options["journal_ids"])
+        if options.get("partner_ids"):
+            domain &= Domain("partner_id", "in", options["partner_ids"])
+        if options.get("analytic_ids"):
+            domain &= Domain("analytic_distribution", "in", options["analytic_ids"])
         return domain
 
     @api.model
@@ -317,6 +332,19 @@ class XtdGeneralLedger(models.AbstractModel):
         }
 
     @api.model
+    def _sum_first_lines(self, domain, count):
+        """Balance of the first `count` lines, summed by the database."""
+        line_model = self.env["account.move.line"]
+        query = line_model._search(domain, order="date, id", limit=count)
+        self.env.cr.execute(
+            SQL(
+                "SELECT COALESCE(SUM(sub.balance), 0) FROM (%s) AS sub",
+                query.select(SQL.identifier(line_model._table, "balance")),
+            )
+        )
+        return self.env.cr.fetchone()[0]
+
+    @api.model
     def get_lines(self, options, account_id, offset=0, limit=LINES_PAGE_SIZE):
         """One page of journal items of an account, with the running balance."""
         self._check_access()
@@ -339,8 +367,7 @@ class XtdGeneralLedger(models.AbstractModel):
         ).get(account.id, (0.0, 0.0, 0.0))[2]
         running = initial
         if offset:
-            before = line_model.search(domain, order="date, id", limit=offset)
-            running += sum(before.mapped("balance"))
+            running += self._sum_first_lines(domain, offset)
         lines = line_model.search(domain, order="date, id", offset=offset, limit=limit + 1)
         has_more = len(lines) > limit
         result = []
@@ -411,8 +438,15 @@ class XtdGeneralLedger(models.AbstractModel):
                 "target_move": options["target_move"],
                 "account_journal_ids": [(6, 0, options["journal_ids"])],
                 "hide_account_at_0": options["hide_zero"],
+                "partner_ids": [(6, 0, options["partner_ids"])],
+                "cost_center_ids": [(6, 0, options["analytic_ids"])],
             }
         )
+        if options["search"]:
+            accounts = self.get_accounts(options)["accounts"]
+            if not accounts:
+                raise UserError(_("No account matches the search."))
+            wizard.account_ids = [(6, 0, [row["id"] for row in accounts])]
         if report_type == "xlsx":
             return wizard.button_export_xlsx()
         return wizard.button_export_pdf()
