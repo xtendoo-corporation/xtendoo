@@ -126,6 +126,45 @@ class TestXtdGeneralLedger(TransactionCase):
         everything = self.service.get_accounts({**OPTIONS, "target_move": "all"})
         self.assertEqual(everything["unposted_count"], 0)
 
+    def test_comparison_with_previous_period(self):
+        options = {**OPTIONS, "comparison": "previous_period", "comparison_periods": 2}
+        data = self.service.get_accounts(options)
+        ranges = data["options"]["comparison_ranges"]
+        # March -> February and January (whole calendar months).
+        self.assertEqual(ranges[0], {"date_from": "2031-02-01", "date_to": "2031-02-28"})
+        self.assertEqual(ranges[1], {"date_from": "2031-01-01", "date_to": "2031-01-31"})
+        rows = {row["id"]: row for row in data["accounts"]}
+        bank = rows[self.bank.id]
+        # The 100.00 entry is of February 10th: not yet there on January 31st.
+        self.assertEqual(bank["comparisons"], [-100.0, 0.0])  # Feb 28th, Jan 31st
+        # Balance sheet account: February 28th balance equals the initial one.
+        self.assertEqual(bank["comparisons"][0], bank["initial"])
+        self.assertEqual(data["totals"]["comparisons"][0], sum(
+            row["comparisons"][0] for row in data["accounts"]
+        ))
+
+    def test_comparison_with_previous_year(self):
+        options = {**OPTIONS, "comparison": "previous_year"}
+        data = self.service.get_accounts(options)
+        self.assertEqual(
+            data["options"]["comparison_ranges"],
+            [{"date_from": "2030-03-01", "date_to": "2030-03-31"}],
+        )
+        rows = {row["id"]: row for row in data["accounts"]}
+        # Nothing existed in March 2030: the account still shows, at zero.
+        self.assertEqual(rows[self.bank.id]["comparisons"], [0.0])
+
+    def test_comparison_options_are_clamped(self):
+        options = self.service.get_options(
+            {**OPTIONS, "comparison": "bogus", "comparison_periods": 9}
+        )
+        self.assertEqual(options["comparison"], "none")
+        self.assertEqual(options["comparison_ranges"], [])
+        options = self.service.get_options(
+            {**OPTIONS, "comparison": "previous_year", "comparison_periods": 9}
+        )
+        self.assertEqual(len(options["comparison_ranges"]), 3)
+
     def test_journal_filter(self):
         other = self.env["account.journal"].search(
             [("company_id", "=", self.company.id), ("id", "!=", self.journal.id)], limit=1

@@ -48,6 +48,12 @@ class TestXtdGeneralLedgerBrowser(HttpCase):
                 document.querySelector('.o_xt_gl_account').click();
                 await until(() => count('.o_xt_gl_initial') > 0, 'unfold again');
                 await until(() => count('.o_xt_gl_loading') === 0, 'reloaded');
+                // Comparison adds a balance column per earlier period.
+                const select = document.querySelector('.o_xt_gl_comparison');
+                select.value = 'previous_year';
+                select.dispatchEvent(new Event('change', {bubbles: true}));
+                await until(() => count('.o_xt_gl_comparison_box') === 1, 'comparison header');
+                await until(() => count('.o_xt_gl_comparison_cell') > 0, 'comparison cells');
                 if (!sessionStorage.getItem(Object.keys(sessionStorage).find((k) => k.startsWith('xtendoo_general_ledger.options')))) {
                     throw new Error('Options were not stored for the session');
                 }

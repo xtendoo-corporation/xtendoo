@@ -41,12 +41,16 @@ test("shows accounts, loads lines on demand, filters reload", async () => {
       expect.step(`${model}.${method}`);
       if (method === "get_accounts") {
         return {
-          options: {...OPTIONS, ...args[0]},
+          options: {
+            ...OPTIONS,
+            ...args[0],
+            comparison_ranges: args[0].comparison && args[0].comparison !== "none" ? [{date_from: "2025-01-01", date_to: "2025-12-31"}] : [],
+          },
           accounts: [
-            {id: 5, code: "572000", name: "Bancos", initial: 100, debit: 50, credit: 20, balance: 130, has_lines: true},
-            {id: 6, code: "600000", name: "Compras", initial: 0, debit: 20, credit: 50, balance: -30, has_lines: true},
+            {id: 5, code: "572000", name: "Bancos", initial: 100, debit: 50, credit: 20, balance: 130, comparisons: (!args[0].comparison || args[0].comparison === "none") ? [] : [90], has_lines: true},
+            {id: 6, code: "600000", name: "Compras", initial: 0, debit: 20, credit: 50, balance: -30, comparisons: (!args[0].comparison || args[0].comparison === "none") ? [] : [-10], has_lines: true},
           ],
-          totals: {initial: 100, debit: 70, credit: 70, balance: 100},
+          totals: {initial: 100, debit: 70, credit: 70, balance: 100, comparisons: (!args[0].comparison || args[0].comparison === "none") ? [] : [80]},
           unposted_count: 3,
         };
       }
@@ -93,6 +97,16 @@ test("shows accounts, loads lines on demand, filters reload", async () => {
   expect.verifySteps(["xtd.general.ledger.get_accounts"]);
   expect(".o_xt_gl_date").toHaveCount(2);
   expect(".o_xt_gl_next").toHaveAttribute("disabled");
+
+  expect(".o_xt_gl_comparison_cell").toHaveCount(0);
+  await contains("select.o_xt_gl_comparison").select("previous_year");
+  expect.verifySteps(["xtd.general.ledger.get_accounts"]);
+  expect(".o_xt_gl_comparison_box").toHaveCount(1);
+  expect(".o_xt_gl_comparison_cell").toHaveCount(2);
+  expect(".o_xt_gl_comparison_periods").toHaveCount(1);
+  await contains("select.o_xt_gl_comparison").select("none");
+  expect.verifySteps(["xtd.general.ledger.get_accounts"]);
+  expect(".o_xt_gl_comparison_cell").toHaveCount(0);
 
   await contains(".o_xt_gl_hide_zero").click();
   expect.verifySteps(["xtd.general.ledger.get_accounts"]);

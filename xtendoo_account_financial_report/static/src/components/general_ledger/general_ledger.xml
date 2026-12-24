@@ -38,6 +38,14 @@
                         <option value="posted" t-att-selected="state.options.target_move === 'posted'">Asientos confirmados</option>
                         <option value="all" t-att-selected="state.options.target_move === 'all'">Todos los asientos</option>
                     </select>
+                    <select class="form-select form-select-sm w-auto o_xt_gl_comparison" aria-label="Comparación" t-on-change="onComparisonChange">
+                        <option value="none" t-att-selected="state.options.comparison === 'none'">Sin comparación</option>
+                        <option value="previous_period" t-att-selected="state.options.comparison === 'previous_period'">Periodo anterior</option>
+                        <option value="previous_year" t-att-selected="state.options.comparison === 'previous_year'">Año anterior</option>
+                    </select>
+                    <input t-if="comparisonCount" type="number" min="1" max="3" class="form-control form-control-sm o_xt_gl_comparison_periods"
+                        style="width: 4rem" title="Número de periodos a comparar" aria-label="Número de periodos a comparar"
+                        t-att-value="state.options.comparison_periods" t-on-change="onComparisonPeriodsChange" />
                     <Dropdown menuClass="'o_xt_gl_journal_menu'">
                         <button class="btn btn-secondary btn-sm text-nowrap o_xt_gl_journal_toggle">
                             <i class="fa fa-book" /> <t t-out="journalLabel" />
@@ -90,11 +98,13 @@
                             <col style="width: 9.5rem" />
                             <col style="width: 9.5rem" />
                             <col style="width: 9.5rem" />
+                            <col t-foreach="comparisonRanges" t-as="range" t-key="range_index" style="width: 11rem" />
                         </colgroup>
                         <thead>
                             <tr class="o_xt_gl_period_row">
                                 <th colspan="5" />
                                 <th colspan="3" class="o_xt_gl_period_box" t-out="periodLabel" />
+                                <th t-foreach="comparisonRanges" t-as="range" t-key="range_index" class="o_xt_gl_period_box o_xt_gl_comparison_box" t-out="rangeLabel(range)" />
                             </tr>
                             <tr>
                                 <th class="o_xt_gl_col_date">Fecha</th>
@@ -105,11 +115,12 @@
                                 <th class="o_xt_gl_num">Debe</th>
                                 <th class="o_xt_gl_num">Haber</th>
                                 <th class="o_xt_gl_num">Saldo</th>
+                                <th t-foreach="comparisonRanges" t-as="range" t-key="range_index" class="o_xt_gl_num">Saldo</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr t-if="!state.accounts.length and !state.loading" class="o_xt_gl_empty">
-                                <td colspan="8">No hay movimientos en el periodo seleccionado.</td>
+                                <td t-att-colspan="8 + comparisonCount">No hay movimientos en el periodo seleccionado.</td>
                             </tr>
                             <t t-foreach="state.accounts" t-as="account" t-key="account.id">
                                 <tr t-attf-class="o_xt_gl_account {{ isOpen(account.id) ? 'o_xt_gl_open' : '' }}" t-att-data-account-id="account.id" t-on-click="() => this.toggleAccount(account)">
@@ -122,11 +133,13 @@
                                     <td t-attf-class="o_xt_gl_num {{ amountClass(account.debit) }}" t-out="formatAmount(account.debit)" />
                                     <td t-attf-class="o_xt_gl_num {{ amountClass(account.credit) }}" t-out="formatAmount(account.credit)" />
                                     <td t-attf-class="o_xt_gl_num {{ amountClass(account.balance) }}" t-out="formatAmount(account.balance)" />
+                                    <td t-foreach="account.comparisons" t-as="value" t-key="value_index" t-attf-class="o_xt_gl_num o_xt_gl_comparison_cell {{ amountClass(value) }}" t-out="formatAmount(value)" />
                                 </tr>
                                 <t t-if="isOpen(account.id)">
                                     <tr class="o_xt_gl_initial">
                                         <td colspan="7">Saldo inicial</td>
                                         <td t-attf-class="o_xt_gl_num {{ amountClass(account.initial) }}" t-out="formatAmount(account.initial)" />
+                                        <td t-if="comparisonCount" t-att-colspan="comparisonCount" />
                                     </tr>
                                     <tr t-foreach="state.open[account.id].lines" t-as="line" t-key="line.id" class="o_xt_gl_line">
                                         <td class="o_xt_gl_col_date text-nowrap" t-out="formatDate(line.date)" />
@@ -139,12 +152,13 @@
                                         <td t-attf-class="o_xt_gl_num {{ amountClass(line.debit) }}" t-out="formatAmount(line.debit)" />
                                         <td t-attf-class="o_xt_gl_num {{ amountClass(line.credit) }}" t-out="formatAmount(line.credit)" />
                                         <td t-attf-class="o_xt_gl_num {{ amountClass(line.balance) }}" t-out="formatAmount(line.balance)" />
+                                        <td t-if="comparisonCount" t-att-colspan="comparisonCount" />
                                     </tr>
                                     <tr t-if="state.open[account.id].loading" class="o_xt_gl_loading">
-                                        <td colspan="8"><i class="fa fa-circle-o-notch fa-spin" /> Cargando…</td>
+                                        <td t-att-colspan="8 + comparisonCount"><i class="fa fa-circle-o-notch fa-spin" /> Cargando…</td>
                                     </tr>
                                     <tr t-if="state.open[account.id].hasMore and !state.open[account.id].loading" class="o_xt_gl_more">
-                                        <td colspan="8">
+                                        <td t-att-colspan="8 + comparisonCount">
                                             <button class="btn btn-link btn-sm o_xt_gl_load_more" t-on-click="() => this.loadMore(account)">Cargar más apuntes</button>
                                         </td>
                                     </tr>
@@ -155,6 +169,7 @@
                                 <td class="o_xt_gl_num" t-out="formatAmount(state.totals.debit)" />
                                 <td class="o_xt_gl_num" t-out="formatAmount(state.totals.credit)" />
                                 <td t-attf-class="o_xt_gl_num {{ amountClass(state.totals.balance) }}" t-out="formatAmount(state.totals.balance)" />
+                                <td t-foreach="state.totals.comparisons || []" t-as="value" t-key="value_index" t-attf-class="o_xt_gl_num {{ amountClass(value) }}" t-out="formatAmount(value)" />
                             </tr>
                         </tbody>
                     </table>

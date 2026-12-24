@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
@@ -6,6 +8,8 @@ from odoo.fields import Domain
 from odoo.tools import date_utils, float_is_zero
 
 PERIOD_TYPES = ("year", "quarter", "month", "custom")
+COMPARISONS = ("none", "previous_period", "previous_year")
+MAX_COMPARISONS = 3
 LINES_PAGE_SIZE = 80
 
 
@@ -50,6 +54,30 @@ class XtdGeneralLedger(models.AbstractModel):
         return year_start, year_end
 
     @api.model
+    def _get_comparison_ranges(self, date_from, date_to, mode, count):
+        """Earlier periods of the same length, calendar aware for whole months."""
+        full_months = date_from.day == 1 and date_to == date_to + relativedelta(day=31)
+        months = (
+            (date_to.year - date_from.year) * 12 + date_to.month - date_from.month + 1
+        )
+        days = (date_to - date_from).days + 1
+        ranges = []
+        for step in range(1, count + 1):
+            if mode == "previous_year":
+                start = date_from - relativedelta(years=step)
+                end = date_to - relativedelta(years=step)
+                if full_months:
+                    end = start + relativedelta(months=months, days=-1)
+            elif full_months:
+                start = date_from - relativedelta(months=months * step)
+                end = start + relativedelta(months=months, days=-1)
+            else:
+                start = date_from - timedelta(days=days * step)
+                end = start + timedelta(days=days - 1)
+            ranges.append((start, end))
+        return ranges
+
+    @api.model
     def get_options(self, previous_options=None):
         self._check_access()
         options = dict(previous_options or {})
@@ -70,7 +98,29 @@ class XtdGeneralLedger(models.AbstractModel):
             if journal_id in journals.ids
         ]
         target_move = options.get("target_move")
+        comparison = options.get("comparison")
+        if comparison not in COMPARISONS:
+            comparison = "none"
+        try:
+            count = int(options.get("comparison_periods") or 1)
+        except (TypeError, ValueError):
+            count = 1
+        count = max(1, min(count, MAX_COMPARISONS))
+        ranges = (
+            self._get_comparison_ranges(date_from, date_to, comparison, count)
+            if comparison != "none"
+            else []
+        )
         return {
+            "comparison": comparison,
+            "comparison_periods": count,
+            "comparison_ranges": [
+                {
+                    "date_from": fields.Date.to_string(start),
+                    "date_to": fields.Date.to_string(end),
+                }
+                for start, end in ranges
+            ],
             "period_type": period_type,
             "period_shift": 0 if period_type == "custom" else shift,
             "date_from": fields.Date.to_string(date_from),
@@ -148,33 +198,63 @@ class XtdGeneralLedger(models.AbstractModel):
         return account.with_company(company[:1]).code or "" if company else ""
 
     @api.model
-    def get_accounts(self, options):
-        """Accounts with initial balance, period movements and ending balance."""
-        self._check_access()
-        options = self.get_options(options)
-        date_from = fields.Date.to_date(options["date_from"])
+    def _figures(self, options, date_from, date_to):
+        """{account id: (initial balance, debit, credit)} for a period."""
         period = self._sum_by_account(
             self._base_domain(options)
-            & Domain("date", ">=", options["date_from"])
-            & Domain("date", "<=", options["date_to"])
+            & Domain("date", ">=", date_from)
+            & Domain("date", "<=", date_to)
         )
-        initial = self._sum_by_account(self._initial_domain(options, date_from))
-        accounts = self.env["account.account"].browse(set(period) | set(initial))
+        initial = self._sum_by_account(
+            self._initial_domain(options, fields.Date.to_date(date_from))
+        )
+        return {
+            account_id: (
+                initial.get(account_id, (0.0, 0.0, 0.0))[2],
+                period.get(account_id, (0.0, 0.0, 0.0))[0],
+                period.get(account_id, (0.0, 0.0, 0.0))[1],
+            )
+            for account_id in set(period) | set(initial)
+        }
+
+    @api.model
+    def get_accounts(self, options):
+        """Accounts with initial balance, period movements and ending balance,
+        plus the ending balance of every comparison period."""
+        self._check_access()
+        options = self.get_options(options)
+        current = self._figures(options, options["date_from"], options["date_to"])
+        compared = [
+            self._figures(options, period["date_from"], period["date_to"])
+            for period in options["comparison_ranges"]
+        ]
+        accounts = self.env["account.account"].browse(
+            set(current).union(*[set(figures) for figures in compared])
+        )
         rounding = self.env.company.currency_id.rounding
+
+        def is_zero(value):
+            return float_is_zero(value, precision_rounding=rounding)
+
+        def ending(figures, account_id):
+            init, debit, credit = figures.get(account_id, (0.0, 0.0, 0.0))
+            return init + debit - credit
+
         needle = options["search"].lower()
         rows = []
         for account in accounts:
             code = self._account_code(account)
             if needle and needle not in f"{code} {account.name}".lower():
                 continue
-            init_balance = initial.get(account.id, (0.0, 0.0, 0.0))[2]
-            debit, credit, _balance = period.get(account.id, (0.0, 0.0, 0.0))
+            init_balance, debit, credit = current.get(account.id, (0.0, 0.0, 0.0))
             final = init_balance + debit - credit
-            no_move = float_is_zero(debit, precision_rounding=rounding) and float_is_zero(
-                credit, precision_rounding=rounding
-            )
-            if options["hide_zero"] and no_move and float_is_zero(
-                final, precision_rounding=rounding
+            comparisons = [ending(figures, account.id) for figures in compared]
+            no_move = is_zero(debit) and is_zero(credit)
+            if (
+                options["hide_zero"]
+                and no_move
+                and is_zero(final)
+                and all(is_zero(value) for value in comparisons)
             ):
                 continue
             rows.append(
@@ -186,6 +266,7 @@ class XtdGeneralLedger(models.AbstractModel):
                     "debit": debit,
                     "credit": credit,
                     "balance": final,
+                    "comparisons": comparisons,
                     "has_lines": not no_move,
                 }
             )
@@ -194,6 +275,10 @@ class XtdGeneralLedger(models.AbstractModel):
             key: sum(row[key] for row in rows)
             for key in ("initial", "debit", "credit", "balance")
         }
+        totals["comparisons"] = [
+            sum(row["comparisons"][index] for row in rows)
+            for index in range(len(compared))
+        ]
         return {
             "options": options,
             "accounts": rows,

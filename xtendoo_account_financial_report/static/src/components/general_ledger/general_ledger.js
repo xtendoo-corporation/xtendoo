@@ -16,6 +16,8 @@ const SESSION_OPTION_KEYS = [
   "date_from",
   "date_to",
   "target_move",
+  "comparison",
+  "comparison_periods",
   "journal_ids",
   "hide_zero",
 ];
@@ -107,6 +109,29 @@ export class XtdGeneralLedger extends Component {
 
   onTargetMoveChange(ev) {
     this.load({target_move: ev.target.value});
+  }
+
+  onComparisonChange(ev) {
+    this.load({comparison: ev.target.value});
+  }
+
+  onComparisonPeriodsChange(ev) {
+    const count = parseInt(ev.target.value, 10);
+    if (count >= 1) {
+      this.load({comparison_periods: Math.min(count, 3)});
+    }
+  }
+
+  get comparisonRanges() {
+    return this.state.options.comparison_ranges || [];
+  }
+
+  get comparisonCount() {
+    return this.comparisonRanges.length;
+  }
+
+  rangeLabel(range) {
+    return `${this.formatDate(range.date_from)} – ${this.formatDate(range.date_to)}`;
   }
 
   toggleHideZero() {
