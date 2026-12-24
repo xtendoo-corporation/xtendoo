@@ -108,7 +108,40 @@ class MisReportInteractive(models.AbstractModel):
         )
         self._add_hierarchy_metadata(report_data["body"])
         options["instance_id"] = instance.id
-        return {"options": options, "report": report_data}
+        return {
+            "options": options,
+            "report": report_data,
+            "unposted_count": self._count_unposted_moves(options),
+        }
+
+    @api.model
+    def _unposted_domain(self, options):
+        """Draft entries up to the end of the period: they are not in the report."""
+        domain = [
+            ("state", "=", "draft"),
+            ("company_id", "in", self.env.companies.ids),
+            ("date", "<=", options["date_to"]),
+        ]
+        if options.get("journal_ids"):
+            domain.append(("journal_id", "in", options["journal_ids"]))
+        return domain
+
+    @api.model
+    def _count_unposted_moves(self, options):
+        if options.get("target_move") != "posted" or not options.get("date_to"):
+            return 0
+        return self.env["account.move"].search_count(self._unposted_domain(options))
+
+    @api.model
+    def action_open_unposted(self, options):
+        options = self.get_options(options)
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Unposted journal entries"),
+            "res_model": "account.move",
+            "views": [[False, "list"], [False, "form"]],
+            "domain": self._unposted_domain(options),
+        }
 
     @api.model
     def get_account_details(self, instance_id, kpi_id):

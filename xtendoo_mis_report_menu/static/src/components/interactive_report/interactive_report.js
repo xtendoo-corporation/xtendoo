@@ -82,6 +82,7 @@ export class InteractiveMisReport extends Component {
     this.reportSelect = useRef("reportSelect");
     this.requestSequence = 0;
     this.state = useState({
+      unpostedCount: 0,
       loading: true,
       options: {},
       generated: false,
@@ -175,6 +176,7 @@ export class InteractiveMisReport extends Component {
       }
       this.state.options = result.options;
       this.state.report = result.report;
+      this.state.unpostedCount = result.unposted_count || 0;
       this.state.generated = true;
       this.state.expanded = {};
       this.state.details = {};
@@ -419,6 +421,13 @@ export class InteractiveMisReport extends Component {
       );
     }
     this.state.expanded[row.id] = true;
+  }
+
+  async openUnposted() {
+    const action = await this.orm.call("mis.report.interactive", "action_open_unposted", [
+      this.state.options,
+    ]);
+    return this.action.doAction(action);
   }
 
   async sendByMail() {

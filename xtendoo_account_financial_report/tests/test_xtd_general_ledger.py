@@ -115,6 +115,17 @@ class TestXtdGeneralLedger(TransactionCase):
         self.assertEqual(len(lines), 4)
         self.assertEqual(lines.account_id, self.expense)
 
+    def test_unposted_notice(self):
+        data = self.service.get_accounts(OPTIONS)
+        self.assertGreaterEqual(data["unposted_count"], 1)  # the draft of March 8th
+        action = self.service.action_open_unposted(OPTIONS)
+        drafts = self.env["account.move"].search(action["domain"])
+        self.assertIn(self.draft, drafts)
+        self.assertEqual(drafts.mapped("state"), ["draft"] * len(drafts))
+        # Nothing to warn about when drafts are already part of the report.
+        everything = self.service.get_accounts({**OPTIONS, "target_move": "all"})
+        self.assertEqual(everything["unposted_count"], 0)
+
     def test_journal_filter(self):
         other = self.env["account.journal"].search(
             [("company_id", "=", self.company.id), ("id", "!=", self.journal.id)], limit=1

@@ -36,6 +36,7 @@ export class XtdGeneralLedger extends Component {
       options: {},
       accounts: [],
       totals: {},
+      unpostedCount: 0,
       // account id -> {lines, hasMore, offset, loading}
       open: {},
       search: "",
@@ -75,6 +76,7 @@ export class XtdGeneralLedger extends Component {
       this.state.options = data.options;
       this.state.accounts = data.accounts;
       this.state.totals = data.totals;
+      this.state.unpostedCount = data.unposted_count || 0;
       this.state.open = {};
       this.storeOptions();
     } finally {
@@ -220,6 +222,11 @@ export class XtdGeneralLedger extends Component {
 
   collapseAll() {
     this.state.open = {};
+  }
+
+  async openUnposted() {
+    const action = await this.orm.call(MODEL, "action_open_unposted", [this.state.options]);
+    return this.action.doAction(action);
   }
 
   async openMoveLines(account) {

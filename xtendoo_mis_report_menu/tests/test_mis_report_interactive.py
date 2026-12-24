@@ -496,3 +496,22 @@ class TestMisReportInteractive(TransactionCase):
         with self.assertRaises(AccessError):
             self.service.action_send_by_mail(instance.id)
 
+
+    def test_unposted_entries_notice(self):
+        journal = self.env["account.journal"].search(
+            [("company_id", "=", self.env.company.id), ("type", "=", "general")],
+            limit=1,
+        )
+        # A far-away period so real drafts do not interfere.
+        options = self._options(date_from="2033-01-01", date_to="2033-12-31")
+        before = self.service.get_report_data(options)["unposted_count"]
+        draft = self.env["account.move"].create(
+            {"date": "2033-05-05", "journal_id": journal.id, "move_type": "entry"}
+        )
+        result = self.service.get_report_data(options)
+        self.assertEqual(result["unposted_count"], before + 1)
+        action = self.service.action_open_unposted(options)
+        self.assertIn(draft, self.env["account.move"].search(action["domain"]))
+        # Drafts that are already part of the report are not announced.
+        counted = self.service.get_report_data({**options, "target_move": "all"})
+        self.assertEqual(counted["unposted_count"], 0)

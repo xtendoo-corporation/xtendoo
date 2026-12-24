@@ -278,6 +278,14 @@
                 </div>
             </div>
 
+            <div
+        t-if="state.generated and state.unpostedCount"
+        class="o_xt_unposted alert alert-info rounded-0 mb-0 py-2 text-center"
+      >
+                Hay <strong>asientos contables sin publicar</strong> hasta el final del periodo
+                (<t t-out="state.unpostedCount" />): no están incluidos en este informe.
+                <button class="btn btn-link btn-sm p-0 ms-1 align-baseline o_xt_unposted_view" t-on-click="openUnposted">Ver asientos</button>
+            </div>
             <div class="o_xt_mis_report_body flex-grow-1 overflow-auto">
             <div
         t-if="state.loading"

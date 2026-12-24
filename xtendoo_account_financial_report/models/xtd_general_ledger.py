@@ -194,7 +194,42 @@ class XtdGeneralLedger(models.AbstractModel):
             key: sum(row[key] for row in rows)
             for key in ("initial", "debit", "credit", "balance")
         }
-        return {"options": options, "accounts": rows, "totals": totals}
+        return {
+            "options": options,
+            "accounts": rows,
+            "totals": totals,
+            "unposted_count": self._count_unposted_moves(options),
+        }
+
+    @api.model
+    def _unposted_domain(self, options):
+        """Draft entries up to the end of the period: they are not in the ledger."""
+        domain = [
+            ("state", "=", "draft"),
+            ("company_id", "in", self.env.companies.ids),
+            ("date", "<=", options["date_to"]),
+        ]
+        if options.get("journal_ids"):
+            domain.append(("journal_id", "in", options["journal_ids"]))
+        return domain
+
+    @api.model
+    def _count_unposted_moves(self, options):
+        if options["target_move"] != "posted":
+            return 0
+        return self.env["account.move"].search_count(self._unposted_domain(options))
+
+    @api.model
+    def action_open_unposted(self, options):
+        self._check_access()
+        options = self.get_options(options)
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Unposted journal entries"),
+            "res_model": "account.move",
+            "views": [[False, "list"], [False, "form"]],
+            "domain": self._unposted_domain(options),
+        }
 
     @api.model
     def get_lines(self, options, account_id, offset=0, limit=LINES_PAGE_SIZE):

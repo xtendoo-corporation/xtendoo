@@ -62,9 +62,16 @@
                     </div>
                     <input type="search" class="form-control form-control-sm w-auto o_xt_gl_search"
                         placeholder="Buscar cuenta…" t-att-value="state.search" t-on-input="onSearchInput" />
-                    <button class="btn btn-link btn-sm o_xt_gl_expand" t-on-click="expandAll">Expandir todo</button>
-                    <button class="btn btn-link btn-sm o_xt_gl_collapse" t-on-click="collapseAll">Contraer todo</button>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-secondary o_xt_gl_expand" title="Expandir todo" aria-label="Expandir todo" t-on-click="expandAll"><i class="fa fa-expand" /></button>
+                        <button class="btn btn-secondary o_xt_gl_collapse" title="Contraer todo" aria-label="Contraer todo" t-on-click="collapseAll"><i class="fa fa-compress" /></button>
+                    </div>
                 </div>
+            </div>
+            <div t-if="state.unpostedCount" class="o_xt_unposted alert alert-info rounded-0 mb-0 py-2 text-center">
+                Hay <strong>asientos contables sin publicar</strong> hasta el final del periodo
+                (<t t-out="state.unpostedCount" />): no están incluidos en el libro mayor.
+                <button class="btn btn-link btn-sm p-0 ms-1 align-baseline o_xt_gl_unposted_view" t-on-click="openUnposted">Ver asientos</button>
             </div>
             <div class="o_xt_gl_body flex-grow-1 overflow-auto p-3">
                 <div class="o_xt_gl_card">

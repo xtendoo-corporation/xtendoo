@@ -47,6 +47,7 @@ test("shows accounts, loads lines on demand, filters reload", async () => {
             {id: 6, code: "600000", name: "Compras", initial: 0, debit: 20, credit: 50, balance: -30, has_lines: true},
           ],
           totals: {initial: 100, debit: 70, credit: 70, balance: 100},
+          unposted_count: 3,
         };
       }
       return {
@@ -68,6 +69,8 @@ test("shows accounts, loads lines on demand, filters reload", async () => {
   expect(".o_xt_gl_account:first").toHaveText(/572000/);
   expect(".o_xt_gl_line").toHaveCount(0);
   expect(".o_xt_gl_total").toHaveCount(1);
+  expect(".o_xt_unposted").toHaveText(/sin publicar/);
+  expect(".o_xt_gl_unposted_view").toHaveCount(1);
 
   expect(".o_xt_gl_move_lines").toHaveCount(2);
   await contains(".o_xt_gl_account:first").click();
