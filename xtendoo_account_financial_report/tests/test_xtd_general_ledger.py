@@ -115,6 +115,12 @@ class TestXtdGeneralLedger(TransactionCase):
         self.assertEqual(len(lines), 4)
         self.assertEqual(lines.account_id, self.expense)
 
+    def test_move_lines_action_name_is_translated(self):
+        self.env.ref("base.lang_es").active = True
+        service = self.service.with_context(lang="es_ES")
+        action = service.action_open_move_lines(OPTIONS, self.expense.id)
+        self.assertTrue(action["name"].startswith("Apuntes contables:"))
+
     def test_unposted_notice(self):
         data = self.service.get_accounts(OPTIONS)
         self.assertGreaterEqual(data["unposted_count"], 1)  # the draft of March 8th
