@@ -545,6 +545,16 @@ class TestMisReportInteractive(TransactionCase):
         mail = self.service.action_send_by_mail(instance.id)
         self.assertEqual(mail["context"]["default_subject"], report.name)
 
+    def test_user_messages_are_translated_to_spanish(self):
+        self.env.ref("base.lang_es").active = True
+        service = self.service.with_context(lang="es_ES")
+        with self.assertRaises(UserError) as error:
+            service.get_report_data({})
+        self.assertEqual(str(error.exception), "Selecciona un informe antes de generarlo.")
+        result = service.get_report_data(self._options())
+        mail = service.action_send_by_mail(result["options"]["instance_id"])
+        self.assertEqual(mail["name"], "Enviar el informe por correo")
+
     def test_forecast_report_needs_a_saved_instance(self):
         report = self.env["mis.report"].create({"name": "Forecast without instance"})
         with patch.object(
