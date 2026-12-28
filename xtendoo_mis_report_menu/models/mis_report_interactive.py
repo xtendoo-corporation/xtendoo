@@ -39,7 +39,14 @@ class MisReportInteractive(models.AbstractModel):
         if not set(journal_ids) <= set(journals.ids):
             raise AccessError(_("You cannot use one of the selected journals."))
 
+        partner_ids = self._existing_ids("res.partner", options.get("partner_ids"))
+        analytic_ids = self._existing_ids(
+            "account.analytic.account", options.get("analytic_ids")
+        )
+
         return {
+            "partner_ids": partner_ids,
+            "analytic_ids": analytic_ids,
             "report_id": report_id,
             "reports": [{"id": report.id, "name": report.name} for report in reports],
             "company_ids": company_ids,
@@ -70,6 +77,11 @@ class MisReportInteractive(models.AbstractModel):
             "allow_account_details": bool(options.get("allow_account_details", True)),
             "instance_id": options.get("instance_id"),
         }
+
+    @api.model
+    def _existing_ids(self, model, ids):
+        ids = [rec_id for rec_id in ids or [] if isinstance(rec_id, int)]
+        return self.env[model].browse(ids).exists().ids
 
     @api.model
     def _get_unsupported_reports(self):
@@ -363,6 +375,12 @@ class MisReportInteractive(models.AbstractModel):
         analytic_domain = Domain([])
         if options["journal_ids"]:
             analytic_domain &= Domain("journal_id", "in", options["journal_ids"])
+        if options["partner_ids"]:
+            analytic_domain &= Domain("partner_id", "in", options["partner_ids"])
+        if options["analytic_ids"]:
+            analytic_domain &= Domain(
+                "analytic_distribution", "in", options["analytic_ids"]
+            )
         self._clear_periods(instance)
         instance.sudo().write(
             {

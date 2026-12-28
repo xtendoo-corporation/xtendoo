@@ -10,6 +10,7 @@ import {browser} from "@web/core/browser/browser";
 import {Dialog} from "@web/core/dialog/dialog";
 import {Dropdown} from "@web/core/dropdown/dropdown";
 import {DropdownItem} from "@web/core/dropdown/dropdown_item";
+import {MultiRecordSelector} from "@web/core/record_selectors/multi_record_selector";
 import {deserializeDate, formatDate} from "@web/core/l10n/dates";
 import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
@@ -20,7 +21,7 @@ import {standardActionServiceProps} from "@web/webclient/actions/action_service"
 
 export class InteractiveMisReportOptions extends Component {
   static template = "xtendoo_mis_report_menu.InteractiveMisReportOptions";
-  static components = {Dialog};
+  static components = {Dialog, MultiRecordSelector};
   static props = {
     close: Function,
     options: Object,
@@ -31,6 +32,8 @@ export class InteractiveMisReportOptions extends Component {
     this.state = useState({
       activeTab: "filters",
       target_move: this.props.options.target_move,
+      partner_ids: [...(this.props.options.partner_ids || [])],
+      analytic_ids: [...(this.props.options.analytic_ids || [])],
       hide_zero: this.props.options.hide_zero,
       landscape_pdf: this.props.options.landscape_pdf,
       display_columns_description: this.props.options.display_columns_description,
@@ -40,6 +43,10 @@ export class InteractiveMisReportOptions extends Component {
 
   setTab(tab) {
     this.state.activeTab = tab;
+  }
+
+  updateIds(key, resIds) {
+    this.state[key] = resIds;
   }
 
   updateOption(event) {
@@ -63,6 +70,8 @@ const SESSION_OPTION_KEYS = [
   "comparison_periods",
   "target_move",
   "journal_ids",
+  "partner_ids",
+  "analytic_ids",
   "hide_zero",
   "landscape_pdf",
   "display_columns_description",

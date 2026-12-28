@@ -462,6 +462,24 @@
             </ul>
             <div t-if="state.activeTab === 'filters'" class="d-flex flex-column gap-3">
                 <div>
+                    <div class="fw-bold mb-2">Contactos</div>
+                    <MultiRecordSelector
+              resModel="'res.partner'"
+              resIds="state.partner_ids"
+              update="(resIds) => this.updateIds('partner_ids', resIds)"
+              placeholder="'Todos los contactos'"
+            />
+                </div>
+                <div>
+                    <div class="fw-bold mb-2">Cuentas analíticas</div>
+                    <MultiRecordSelector
+              resModel="'account.analytic.account'"
+              resIds="state.analytic_ids"
+              update="(resIds) => this.updateIds('analytic_ids', resIds)"
+              placeholder="'Todas las cuentas analíticas'"
+            />
+                </div>
+                <div>
                     <div class="fw-bold mb-2">Asientos</div>
                     <div class="form-check">
                         <input

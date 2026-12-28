@@ -91,6 +91,8 @@ test("loads and renders an interactive MIS report", async () => {
   expect(".modal-title").toHaveText("Opciones del informe");
   expect(".modal-body").toHaveText(/Solo asientos publicados/);
   expect(".modal-body").not.toHaveText(/Diarios/);
+  expect(".modal-body").toHaveText(/Contactos/);
+  expect(".modal-body .o_multi_record_selector").toHaveCount(2);
   expect(".modal-body").toHaveText(/Ocultar líneas con importe cero/);
   expect(".modal-body").not.toHaveText(/Filtro analítico/);
   await contains("button", {text: "Presentación"}).click();

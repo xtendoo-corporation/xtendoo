@@ -515,3 +515,23 @@ class TestMisReportInteractive(TransactionCase):
         # Drafts that are already part of the report are not announced.
         counted = self.service.get_report_data({**options, "target_move": "all"})
         self.assertEqual(counted["unposted_count"], 0)
+
+    def test_partner_and_analytic_filters_reach_the_instance(self):
+        partner = self.env["res.partner"].create({"name": "XTD MIS partner"})
+        plan = self.env["account.analytic.plan"].create({"name": "XTD MIS plan"})
+        analytic = self.env["account.analytic.account"].create(
+            {"name": "XTD MIS analytic", "plan_id": plan.id}
+        )
+        options = self._options(partner_ids=partner.ids, analytic_ids=analytic.ids)
+        result = self.service.get_report_data(options)
+        self.assertEqual(result["options"]["partner_ids"], partner.ids)
+        self.assertEqual(result["options"]["analytic_ids"], analytic.ids)
+        instance = self.env["mis.report.instance"].browse(result["options"]["instance_id"])
+        self.assertIn("partner_id", instance.analytic_domain)
+        self.assertIn("analytic_distribution", instance.analytic_domain)
+        # Unknown ids are dropped instead of failing.
+        cleaned = self.service.get_options(
+            self._options(partner_ids=[partner.id, 999999999], analytic_ids=["x"])
+        )
+        self.assertEqual(cleaned["partner_ids"], partner.ids)
+        self.assertEqual(cleaned["analytic_ids"], [])
