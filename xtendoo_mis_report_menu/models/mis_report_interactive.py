@@ -146,15 +146,17 @@ class MisReportInteractive(models.AbstractModel):
         previous = options.get("instance_id")
         if previous:
             self._get_owned_temporary_instance(previous).unlink()
-        return template.copy(
+        instance = template.copy(
             {
-                "name": template.report_id.name,
                 "temporary": True,
                 "interactive_owner_id": self.env.user.id,
                 "no_auto_expand_accounts": True,
                 "interactive_allow_account_details": False,
             }
         )
+        # The name is the title of the PDF: copying adds a "(copy)" suffix.
+        instance.name = template.report_id.name
+        return instance
 
     @api.model
     def get_report_data(self, previous_options=None):

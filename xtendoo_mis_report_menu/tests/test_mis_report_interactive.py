@@ -503,12 +503,42 @@ class TestMisReportInteractive(TransactionCase):
         self.assertTrue(instance.temporary)
         self.assertEqual(instance.interactive_owner_id, self.env.user)
         self.assertEqual(instance.period_ids.mapped("name"), ["Next week"])
+        self.assertEqual(instance.name, report.name)  # title of the PDF
         self.assertEqual(result["unposted_count"], 0)
         self.assertFalse(result["options"]["allow_account_details"])
         # The saved instance is untouched and the previous copy is discarded.
         self.assertEqual(saved.period_ids.mapped("name"), ["Next week"])
         self.assertFalse(self.env["mis.report.instance"].browse(first_id).exists())
         self.assertTrue(result["report"]["body"])
+
+    def test_forecast_report_exports_pdf_xlsx_and_mail(self):
+        report, _kpi, _saved = self._forecast_report()
+        with patch.object(
+            type(self.service), "_get_unsupported_reports", return_value=report
+        ):
+            result = self.service.get_report_data({"report_id": report.id})
+        instance = self.env["mis.report.instance"].browse(
+            result["options"]["instance_id"]
+        )
+
+        pdf_action = instance.print_pdf()
+        pdf, _fmt = self.env["ir.actions.report"]._get_report_from_name(
+            pdf_action["report_name"]
+        )._render_qweb_pdf(
+            pdf_action["report_name"], instance.ids, data=pdf_action.get("data")
+        )
+        # In tests Odoo returns the HTML instead of running wkhtmltopdf.
+        self.assertIn(report.name.encode(), pdf)
+        self.assertNotIn(b"(copy)", pdf)
+        xlsx_action = instance.export_xls()
+        xlsx, _fmt = self.env["ir.actions.report"]._get_report_from_name(
+            xlsx_action["report_name"]
+        )._render_xlsx(
+            xlsx_action["report_name"], instance.ids, data=xlsx_action.get("data")
+        )
+        self.assertTrue(xlsx.startswith(b"PK"))
+        mail = self.service.action_send_by_mail(instance.id)
+        self.assertEqual(mail["context"]["default_subject"], report.name)
 
     def test_forecast_report_needs_a_saved_instance(self):
         report = self.env["mis.report"].create({"name": "Forecast without instance"})
