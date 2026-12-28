@@ -442,18 +442,96 @@ class TestMisReportInteractive(TransactionCase):
             )
         )
 
-    def test_reports_with_alternative_sources_are_not_offered(self):
-        other = self.env["mis.report"].create({"name": "Forecast report"})
-        with patch.object(
-            type(self.service), "_get_unsupported_reports", return_value=other
-        ):
-            options = self.service.get_options()
-            with self.assertRaises(AccessError):
-                self.service.get_options({"report_id": other.id})
+    def _forecast_report(self):
+        """A report treated as a forecast, with its saved instance."""
+        report = self.env["mis.report"].create({"name": "Forecast report"})
+        kpi = self.env["mis.report.kpi"].create(
+            {
+                "report_id": report.id,
+                "name": "one",
+                "description": "One",
+                "expression": "1",
+                "sequence": 1,
+            }
+        )
+        instance = self.env["mis.report.instance"].create(
+            {
+                "name": "Saved forecast",
+                "report_id": report.id,
+                "company_id": self.env.company.id,
+                "temporary": False,
+                "date": "2026-06-01",
+            }
+        )
+        self.env["mis.report.instance.period"].create(
+            {
+                "name": "Next week",
+                "report_instance_id": instance.id,
+                "mode": "relative",
+                "type": "w",
+                "offset": 1,
+                "duration": 1,
+            }
+        )
+        return report, kpi, instance
 
-        ids = [report["id"] for report in options["reports"]]
-        self.assertIn(self.report.id, ids)
-        self.assertNotIn(other.id, ids)
+    def test_reports_with_alternative_sources_are_forecast_reports(self):
+        report, _kpi, _instance = self._forecast_report()
+        with patch.object(
+            type(self.service), "_get_unsupported_reports", return_value=report
+        ):
+            options = self.service.get_options({"report_id": report.id})
+            normal = self.service.get_options({"report_id": self.report.id})
+
+        self.assertIn(report.id, [item["id"] for item in options["reports"]])
+        self.assertTrue(options["forecast"])
+        self.assertFalse(normal["forecast"])
+
+    def test_forecast_report_runs_on_a_copy_of_its_saved_instance(self):
+        report, _kpi, saved = self._forecast_report()
+        with patch.object(
+            type(self.service), "_get_unsupported_reports", return_value=report
+        ):
+            result = self.service.get_report_data(
+                {"report_id": report.id, "comparison": "previous_year"}
+            )
+            first_id = result["options"]["instance_id"]
+            again = self.service.get_report_data(result["options"])
+
+        instance = self.env["mis.report.instance"].browse(again["options"]["instance_id"])
+        self.assertNotEqual(instance, saved)
+        self.assertTrue(instance.temporary)
+        self.assertEqual(instance.interactive_owner_id, self.env.user)
+        self.assertEqual(instance.period_ids.mapped("name"), ["Next week"])
+        self.assertEqual(result["unposted_count"], 0)
+        self.assertFalse(result["options"]["allow_account_details"])
+        # The saved instance is untouched and the previous copy is discarded.
+        self.assertEqual(saved.period_ids.mapped("name"), ["Next week"])
+        self.assertFalse(self.env["mis.report.instance"].browse(first_id).exists())
+        self.assertTrue(result["report"]["body"])
+
+    def test_forecast_report_needs_a_saved_instance(self):
+        report = self.env["mis.report"].create({"name": "Forecast without instance"})
+        with patch.object(
+            type(self.service), "_get_unsupported_reports", return_value=report
+        ):
+            with self.assertRaises(UserError):
+                self.service.get_report_data({"report_id": report.id})
+
+    def test_switching_from_forecast_to_a_normal_report_still_works(self):
+        report, _kpi, _saved = self._forecast_report()
+        with patch.object(
+            type(self.service), "_get_unsupported_reports", return_value=report
+        ):
+            forecast = self.service.get_report_data({"report_id": report.id})
+            options = dict(forecast["options"], report_id=self.report.id)
+            normal = self.service.get_report_data(
+                self._options(instance_id=options["instance_id"])
+            )
+
+        self.assertFalse(normal["options"]["forecast"])
+        instance = self.env["mis.report.instance"].browse(normal["options"]["instance_id"])
+        self.assertEqual(instance.report_id, self.report)
 
     def test_journals_carry_their_company_name(self):
         options = self.service.get_options()

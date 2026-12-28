@@ -67,7 +67,9 @@
             &[style*="background-color"] {
                 background-color: $o-gray-200 !important;
                 border-top: 0;
-                color: $o-gray-700;
+                // Algunos informes (flujo de caja) usan texto blanco en línea,
+                // pensado para sus propios fondos de color.
+                color: $o-gray-700 !important;
                 font-weight: 700;
             }
 

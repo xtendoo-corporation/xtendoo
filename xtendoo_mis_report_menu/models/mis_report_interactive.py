@@ -51,6 +51,7 @@ class MisReportInteractive(models.AbstractModel):
             "partner_ids": partner_ids,
             "analytic_ids": analytic_ids,
             "report_id": report_id,
+            "forecast": self._is_forecast_report(report_id),
             "reports": [{"id": report.id, "name": report.name} for report in reports],
             "company_ids": company_ids,
             "journal_ids": journal_ids,
@@ -88,9 +89,9 @@ class MisReportInteractive(models.AbstractModel):
 
     @api.model
     def _get_unsupported_reports(self):
-        """Reports whose columns need a move line source other than journal items
-        (for instance the cash flow forecast): they cannot run on the
-        temporary instance of this screen."""
+        """Reports whose columns need a source other than journal items (for
+        instance the cash flow forecast): their columns cannot be rebuilt by this
+        screen, so they run on a copy of their saved instance."""
         periods = (
             self.env["mis.report.instance.period"]
             .sudo()
@@ -105,16 +106,67 @@ class MisReportInteractive(models.AbstractModel):
 
     @api.model
     def _get_available_reports(self):
-        reports = self.env["mis.report"].search([], order="name, id")
-        return reports - self._get_unsupported_reports()
+        return self.env["mis.report"].search([], order="name, id")
+
+    @api.model
+    def _get_forecast_template(self, report_id):
+        """Saved instance that defines the columns of a forecast report, if any."""
+        return (
+            self.env["mis.report.instance"]
+            .sudo()
+            .search(
+                [
+                    ("report_id", "=", report_id),
+                    ("temporary", "=", False),
+                    ("company_id", "in", [False, *self._get_company_ids()]),
+                ],
+                order="id",
+                limit=1,
+            )
+        )
+
+    @api.model
+    def _is_forecast_report(self, report_id):
+        return bool(report_id) and report_id in self._get_unsupported_reports().ids
+
+    def _get_forecast_instance(self, options):
+        """Temporary copy of the saved instance of a forecast report.
+
+        These reports (cash flow) have their own columns (weeks, months from
+        today) that do not depend on the period, comparison or journal filters,
+        so the instance is used as it is configured instead of being rebuilt."""
+        template = self._get_forecast_template(options["report_id"])
+        if not template:
+            raise UserError(
+                _(
+                    "This report needs a saved report instance that defines its "
+                    "columns. Create one in Accounting > Reporting > MIS reports."
+                )
+            )
+        previous = options.get("instance_id")
+        if previous:
+            self._get_owned_temporary_instance(previous).unlink()
+        return template.copy(
+            {
+                "name": template.report_id.name,
+                "temporary": True,
+                "interactive_owner_id": self.env.user.id,
+                "no_auto_expand_accounts": True,
+                "interactive_allow_account_details": False,
+            }
+        )
 
     @api.model
     def get_report_data(self, previous_options=None):
         options = self.get_options(previous_options)
         if not options["report_id"]:
             raise UserError(_("Select a report before generating it."))
-        instance = self._get_or_create_instance(options)
-        self._configure_instance(instance, options)
+        if options["forecast"]:
+            instance = self._get_forecast_instance(options)
+            options["allow_account_details"] = False
+        else:
+            instance = self._get_or_create_instance(options)
+            self._configure_instance(instance, options)
         report_data = instance.compute()
         self._add_row_metadata(
             report_data,
@@ -126,7 +178,9 @@ class MisReportInteractive(models.AbstractModel):
         return {
             "options": options,
             "report": report_data,
-            "unposted_count": self._count_unposted_moves(options),
+            "unposted_count": (
+                0 if options["forecast"] else self._count_unposted_moves(options)
+            ),
         }
 
     @api.model

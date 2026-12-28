@@ -310,6 +310,66 @@ test("journals are chosen from a dropdown grouped by company and reports can be 
   expect(calls.at(-1)[1]).toBe(42);
 });
 
+test("forecast reports hide the period, comparison and journal controls", async () => {
+  const options = {
+    company_ids: [1],
+    comparison: "none",
+    date_from: "2026-01-01",
+    date_to: "2026-12-31",
+    hide_zero: false,
+    allow_account_details: true,
+    display_columns_description: false,
+    instance_id: false,
+    journal_ids: [],
+    journals: [{id: 1, name: "Ventas", company_id: 1, company_name: "Mi empresa"}],
+    landscape_pdf: false,
+    wide_display_by_default: false,
+    period_type: "year",
+    report_id: false,
+    reports: [
+      {id: 7, name: "Balance Abreviado"},
+      {id: 10, name: "Flujo de caja"},
+    ],
+    target_move: "posted",
+  };
+  mockService("orm", {
+    call(model, method, args) {
+      if (method === "get_options") {
+        return {...options, ...args[0]};
+      }
+      const report_id = args[0].report_id;
+      return {
+        options: {
+          ...options,
+          ...args[0],
+          forecast: report_id === 10,
+          instance_id: 42,
+        },
+        report: {body: [], header: [], notes: {}},
+        unposted_count: 0,
+      };
+    },
+  });
+
+  await mountWithCleanup(WebClient);
+  await getService("action").doAction(1);
+  await contains("select[name='report_id']").select("7");
+  expect("select[name='period_type']").toHaveCount(1);
+  expect("select[name='comparison']").toHaveCount(1);
+  expect(".o_xt_journal_toggle").toHaveCount(1);
+
+  await contains("select[name='report_id']").select("10");
+  expect("select[name='period_type']").toHaveCount(0);
+  expect("select[name='comparison']").toHaveCount(0);
+  expect(".o_xt_period_nav").toHaveCount(0);
+  expect(".o_xt_journal_toggle").toHaveCount(0);
+  expect("select[name='report_id']").toHaveCount(1);
+
+  await contains("select[name='report_id']").select("7");
+  expect("select[name='period_type']").toHaveCount(1);
+  expect(".o_xt_journal_toggle").toHaveCount(1);
+});
+
 test("rounded cell text scales only clean numbers", () => {
   const format = (value, digits) => `${value.toFixed(digits)}`;
   expect(roundedCellText({val: 12345.67, val_r: "12.345,67"}, "thousands", format)).toBe("12");

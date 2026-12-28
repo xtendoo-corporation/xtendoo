@@ -49,6 +49,7 @@
               />
                     </select>
                     </label>
+                    <t t-if="!state.options.forecast">
                     <div class="btn-group btn-group-sm o_xt_period_nav" role="group">
                         <button
               class="btn btn-secondary o_xt_period_prev"
@@ -179,6 +180,7 @@
               t-on-change="updateOption"
             />
                     </label>
+                    </t>
                     <label
             class="form-check form-switch mb-0 ms-2 text-nowrap"
             title="Ocultar las líneas sin importe"
@@ -194,7 +196,7 @@
                         <span class="form-check-label">Ocultar ceros</span>
                     </label>
                     <Dropdown
-            t-if="(state.options.journals || []).length"
+            t-if="(state.options.journals || []).length and !state.options.forecast"
             menuClass="'o_xt_journal_menu'"
           >
                         <button
