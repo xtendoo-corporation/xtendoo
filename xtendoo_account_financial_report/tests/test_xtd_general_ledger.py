@@ -2,6 +2,8 @@ from odoo import Command
 from odoo.exceptions import AccessError
 from odoo.tests import TransactionCase, tagged
 
+from .common import prepare_company
+
 # A far-away year so real data in the database does not interfere.
 OPTIONS = {
     "period_type": "custom",
@@ -15,6 +17,7 @@ class TestXtdGeneralLedger(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        prepare_company(cls.env)
         cls.service = cls.env["xtd.general.ledger"]
         cls.company = cls.env.company
         account_model = cls.env["account.account"]

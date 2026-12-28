@@ -28,6 +28,8 @@ class XtdGeneralLedger(models.AbstractModel):
     # ------------------------------------------------------------------
     @api.model
     def _check_access(self):
+        if self.env.su:
+            return
         if not self.env.user.has_group("account.group_account_readonly"):
             raise AccessError(_("You are not allowed to read the general ledger."))
 

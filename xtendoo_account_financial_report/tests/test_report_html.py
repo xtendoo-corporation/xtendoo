@@ -7,9 +7,17 @@ from urllib.parse import quote
 from odoo.tests import HttpCase, tagged
 from odoo.tests.common import ChromeBrowser
 
+from .common import create_posted_move, prepare_company
+
 
 @tagged("post_install", "-at_install")
 class TestReportHtml(HttpCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        prepare_company(cls.env)
+        create_posted_move(cls.env, "2026-05-15")
+
     def _report_url(self, wizard_model, report_name, **values):
         wizard = self.env[wizard_model].create(values)
         action = wizard.button_export_html()

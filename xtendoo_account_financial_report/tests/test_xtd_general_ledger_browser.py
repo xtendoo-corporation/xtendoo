@@ -1,13 +1,25 @@
 import os
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.tests import HttpCase, tagged
 from odoo.tests.common import ChromeBrowser
+
+from .common import create_posted_move, grant_accounting, prepare_company
 
 
 @tagged("post_install", "-at_install")
 class TestXtdGeneralLedgerBrowser(HttpCase):
     """The menu entry opens the ledger; accounts unfold with their lines."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        prepare_company(cls.env)
+        grant_accounting(cls.env, cls.env.ref("base.user_admin"))
+        today = fields.Date.context_today(cls.env.user)
+        create_posted_move(cls.env, today)
+        create_posted_move(cls.env, today.replace(year=today.year - 1))
 
     def test_open_unfold_and_filter(self):
         prefix = os.environ.get("XTD_SCREENSHOT_PREFIX")

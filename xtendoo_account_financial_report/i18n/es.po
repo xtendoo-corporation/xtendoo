@@ -31,3 +31,9 @@ msgstr "Libro mayor (clásico, con filtros)"
 #: code:addons/xtendoo_account_financial_report/models/xtd_general_ledger.py:0
 msgid "Journal Items: %s"
 msgstr "Apuntes contables: %s"
+
+#. module: xtendoo_account_financial_report
+#. odoo-python
+#: code:addons/xtendoo_account_financial_report/models/xtd_general_ledger.py:0
+msgid "You are not allowed to read the general ledger."
+msgstr "No tienes permiso para consultar el libro mayor."

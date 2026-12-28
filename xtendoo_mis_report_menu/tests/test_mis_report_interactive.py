@@ -13,6 +13,11 @@ class TestMisReportInteractive(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # A fresh database has no document layout: reports would ask for it.
+        if not cls.env.company.external_report_layout_id:
+            cls.env.company.external_report_layout_id = cls.env.ref(
+                "web.external_layout_standard"
+            )
         cls.service = cls.env["mis.report.interactive"]
         cls.report = cls.env.ref("l10n_es_mis_report.mis_report_es_balance_abreviado")
 

@@ -2,10 +2,18 @@ from datetime import date
 
 from odoo.tests import TransactionCase, tagged
 
+from .common import create_posted_move, prepare_company
+
 
 @tagged("post_install", "-at_install")
 class TestReportRender(TransactionCase):
     """The on-screen style must never leak into the PDF output."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        prepare_company(cls.env)
+        create_posted_move(cls.env, "2026-05-15")
 
     def _render(self, report_type):
         wizard = self.env["general.ledger.report.wizard"].create(
@@ -36,6 +44,12 @@ class TestReportRender(TransactionCase):
 
 @tagged("post_install", "-at_install")
 class TestReportWeight(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        prepare_company(cls.env)
+        create_posted_move(cls.env, "2026-05-15")
+
     def test_minify_keeps_inline_spacing_and_raw_blocks(self):
         from ..models.ir_actions_report import minify_html
 
