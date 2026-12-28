@@ -423,6 +423,12 @@ export class InteractiveMisReport extends Component {
     this.state.expanded[row.id] = true;
   }
 
+  get reportName() {
+    const reports = this.state.options.reports || [];
+    const report = reports.find((item) => item.id === this.state.options.report_id);
+    return report ? report.name : "";
+  }
+
   async openUnposted() {
     const action = await this.orm.call("mis.report.interactive", "action_open_unposted", [
       this.state.options,

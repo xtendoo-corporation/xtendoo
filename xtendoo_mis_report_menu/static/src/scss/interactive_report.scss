@@ -117,6 +117,18 @@
         color: $danger !important;
     }
 
+    // Primera celda de la cabecera: nombre del informe, como título de la tabla.
+    .o_list_table thead th.o_xt_corner {
+        text-align: left;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: $o-gray-800;
+    }
+
+    .o_xt_table_tools {
+        background-color: $o-white;
+    }
+
     .o_xt_mis_report_body {
         min-height: 0;
     }
