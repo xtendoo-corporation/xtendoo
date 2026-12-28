@@ -391,9 +391,9 @@
                     t-if="cell.drilldown_arg"
                     class="btn btn-link btn-sm p-0"
                     t-on-click="() => this.drilldown(cell)"
-                    t-out="cell.val_r"
+                    t-out="cellText(cell)"
                   />
-                                        <span t-else="" t-out="cell.val_r" />
+                                        <span t-else="" t-out="cellText(cell)" />
                                     </td>
                                 </tr>
                                 <t t-if="state.expanded[row.id]">
@@ -428,9 +428,9 @@
                       t-if="cell.drilldown_arg"
                       class="btn btn-link btn-sm p-0"
                       t-on-click="() => this.drilldown(cell)"
-                      t-out="cell.val_r"
+                      t-out="cellText(cell)"
                     />
-                                            <span t-else="" t-out="cell.val_r" />
+                                            <span t-else="" t-out="cellText(cell)" />
                                         </td>
                                     </tr>
                                 </t>
@@ -528,6 +528,14 @@
                 </div>
             </div>
             <div t-if="state.activeTab === 'layout'" class="d-flex flex-column gap-3">
+                <div>
+                    <label class="fw-bold mb-1" for="mis_rounding">Importes en</label>
+                    <select class="form-select form-select-sm" id="mis_rounding" name="rounding" t-on-change="updateOption">
+                        <option value="none" t-att-selected="state.rounding === 'none'">Unidades</option>
+                        <option value="thousands" t-att-selected="state.rounding === 'thousands'">Miles</option>
+                        <option value="millions" t-att-selected="state.rounding === 'millions'">Millones</option>
+                    </select>
+                </div>
                 <div class="form-check">
                     <input
             class="form-check-input"

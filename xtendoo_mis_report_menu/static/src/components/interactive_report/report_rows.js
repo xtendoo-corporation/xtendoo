@@ -127,3 +127,25 @@ export function headerColumnStarts(header) {
     return current;
   });
 }
+
+// Importes en miles / millones: solo cambia el texto mostrado, no los datos.
+const ROUNDING = {
+  thousands: {divider: 1000, digits: 0},
+  millions: {divider: 1000000, digits: 2},
+};
+
+/**
+ * Texto de una celda con la unidad elegida. Solo se reescriben las cifras
+ * "limpias" (número sin sufijo): los porcentajes y los textos se dejan tal cual.
+ */
+export function roundedCellText(cell, rounding, formatNumber) {
+  const spec = ROUNDING[rounding];
+  if (
+    !spec ||
+    typeof cell.val !== "number" ||
+    !/^-?[\d.,\s\u00a0]+$/.test(cell.val_r || "")
+  ) {
+    return cell.val_r;
+  }
+  return formatNumber(cell.val / spec.divider, spec.digits);
+}

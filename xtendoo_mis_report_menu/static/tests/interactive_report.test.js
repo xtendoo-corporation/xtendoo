@@ -10,6 +10,7 @@ import {
 import {defineMailModels} from "@mail/../tests/mail_test_helpers";
 
 import "@xtendoo_mis_report_menu/components/interactive_report/interactive_report";
+import {roundedCellText} from "@xtendoo_mis_report_menu/components/interactive_report/report_rows";
 
 defineMailModels();
 
@@ -307,4 +308,15 @@ test("journals are chosen from a dropdown grouped by company and reports can be 
   await contains(".o_xt_send_mail").click();
   expect(calls.at(-1)[0]).toBe("action_send_by_mail");
   expect(calls.at(-1)[1]).toBe(42);
+});
+
+test("rounded cell text scales only clean numbers", () => {
+  const format = (value, digits) => `${value.toFixed(digits)}`;
+  expect(roundedCellText({val: 12345.67, val_r: "12.345,67"}, "thousands", format)).toBe("12");
+  expect(roundedCellText({val: -2500000, val_r: "-2.500.000,00"}, "millions", format)).toBe("-2.50");
+  expect(roundedCellText({val: 12345.67, val_r: "12.345,67"}, "none", format)).toBe("12.345,67");
+  // Percentages, empty cells and text are left alone.
+  expect(roundedCellText({val: 0.25, val_r: "25,00 %"}, "thousands", format)).toBe("25,00 %");
+  expect(roundedCellText({val: null, val_r: ""}, "thousands", format)).toBe("");
+  expect(roundedCellText({val: 5, val_r: "n/a"}, "thousands", format)).toBe("n/a");
 });

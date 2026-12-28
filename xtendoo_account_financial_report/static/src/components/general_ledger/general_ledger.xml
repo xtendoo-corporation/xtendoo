@@ -83,6 +83,11 @@
                             </t>
                         </t>
                     </Dropdown>
+                    <select class="form-select form-select-sm w-auto o_xt_gl_rounding" aria-label="Importes en" title="Importes en" t-on-change="onRoundingChange">
+                        <option value="none" t-att-selected="state.options.rounding === 'none'">Unidades</option>
+                        <option value="thousands" t-att-selected="state.options.rounding === 'thousands'">Miles</option>
+                        <option value="millions" t-att-selected="state.options.rounding === 'millions'">Millones</option>
+                    </select>
                     <button class="btn btn-secondary btn-sm text-nowrap o_xt_gl_filters" t-on-click="openFilters">
                         <i class="fa fa-filter" /> Filtros
                         <span t-if="extraFilterCount" class="badge text-bg-primary ms-1" t-out="extraFilterCount" />
@@ -109,7 +114,7 @@
                 <div class="o_xt_gl_card">
                     <div class="o_xt_gl_title">
                         <span class="fw-bold">Libro mayor</span>
-                        <span class="text-muted ms-2">· importes en <t t-out="state.options.currency" /></span>
+                        <span class="text-muted ms-2">· importes en <t t-if="state.options.rounding === 'thousands'">miles de </t><t t-elif="state.options.rounding === 'millions'">millones de </t><t t-out="state.options.currency" /></span>
                         <span t-if="state.loading" class="ms-2 text-muted"><i class="fa fa-circle-o-notch fa-spin" /></span>
                     </div>
                     <table class="o_xt_gl_table">

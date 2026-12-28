@@ -120,7 +120,9 @@ class XtdGeneralLedger(models.AbstractModel):
             if comparison != "none"
             else []
         )
+        rounding = options.get("rounding")
         return {
+            "rounding": rounding if rounding in ("thousands", "millions") else "none",
             "comparison": comparison,
             "comparison_periods": count,
             "comparison_ranges": [

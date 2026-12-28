@@ -16,7 +16,8 @@ import {_t} from "@web/core/l10n/translation";
 import {registry} from "@web/core/registry";
 import {useService} from "@web/core/utils/hooks";
 import {user} from "@web/core/user";
-import {getVisibleRows, headerColumnStarts} from "./report_rows";
+import {formatFloat} from "@web/core/utils/numbers";
+import {getVisibleRows, headerColumnStarts, roundedCellText} from "./report_rows";
 import {standardActionServiceProps} from "@web/webclient/actions/action_service";
 
 export class InteractiveMisReportOptions extends Component {
@@ -36,6 +37,7 @@ export class InteractiveMisReportOptions extends Component {
       analytic_ids: [...(this.props.options.analytic_ids || [])],
       hide_zero: this.props.options.hide_zero,
       landscape_pdf: this.props.options.landscape_pdf,
+      rounding: this.props.options.rounding || "none",
       display_columns_description: this.props.options.display_columns_description,
       allow_account_details: this.props.options.allow_account_details,
     });
@@ -74,6 +76,7 @@ const SESSION_OPTION_KEYS = [
   "analytic_ids",
   "hide_zero",
   "landscape_pdf",
+  "rounding",
   "display_columns_description",
   "allow_account_details",
 ];
@@ -430,6 +433,12 @@ export class InteractiveMisReport extends Component {
       );
     }
     this.state.expanded[row.id] = true;
+  }
+
+  cellText(cell) {
+    return roundedCellText(cell, this.state.options.rounding, (value, digits) =>
+      formatFloat(value, {digits: [16, digits]})
+    );
   }
 
   get reportName() {

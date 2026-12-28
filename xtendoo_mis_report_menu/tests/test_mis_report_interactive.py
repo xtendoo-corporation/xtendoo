@@ -548,3 +548,13 @@ class TestMisReportInteractive(TransactionCase):
         )
         instance = self.env["mis.report.instance"].browse(compared["options"]["instance_id"])
         self.assertTrue(instance.landscape_pdf)
+
+    def test_rounding_option_is_normalised(self):
+        for value, expected in (
+            ("thousands", "thousands"),
+            ("millions", "millions"),
+            ("bogus", "none"),
+            (None, "none"),
+        ):
+            options = self.service.get_options(self._options(rounding=value))
+            self.assertEqual(options["rounding"], expected)

@@ -220,6 +220,16 @@ class TestXtdGeneralLedger(TransactionCase):
         second = self.service.get_lines(OPTIONS, self.expense.id, offset=2, limit=5)
         self.assertEqual(second["lines"][0]["balance"], 155.0)
 
+    def test_rounding_option_is_normalised(self):
+        for value, expected in (
+            ("thousands", "thousands"),
+            ("millions", "millions"),
+            ("bogus", "none"),
+            (None, "none"),
+        ):
+            options = self.service.get_options({**OPTIONS, "rounding": value})
+            self.assertEqual(options["rounding"], expected)
+
     def test_journal_filter(self):
         other = self.env["account.journal"].search(
             [("company_id", "=", self.company.id), ("id", "!=", self.journal.id)], limit=1

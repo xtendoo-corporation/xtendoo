@@ -45,7 +45,9 @@ class MisReportInteractive(models.AbstractModel):
             "account.analytic.account", options.get("analytic_ids")
         )
 
+        rounding = options.get("rounding")
         return {
+            "rounding": rounding if rounding in ("thousands", "millions") else "none",
             "partner_ids": partner_ids,
             "analytic_ids": analytic_ids,
             "report_id": report_id,

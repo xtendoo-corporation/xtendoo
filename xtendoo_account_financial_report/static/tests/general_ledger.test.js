@@ -108,6 +108,13 @@ test("shows accounts, loads lines on demand, filters reload", async () => {
   expect.verifySteps(["xtd.general.ledger.get_accounts"]);
   expect(".o_xt_gl_comparison_cell").toHaveCount(0);
 
+  expect(".o_xt_gl_account:first .o_xt_gl_num:last").toHaveText(/130[.,]00/);
+  await contains("select.o_xt_gl_rounding").select("thousands");
+  expect.verifySteps(["xtd.general.ledger.get_accounts"]);
+  expect(".o_xt_gl_account:first .o_xt_gl_num:last").toHaveText(/^0\s?€?$/);
+  expect(".o_xt_gl_title").toHaveText(/miles de/);
+  await contains("select.o_xt_gl_rounding").select("none");
+  expect.verifySteps(["xtd.general.ledger.get_accounts"]);
   expect(".o_xt_gl_filters").toHaveCount(1);
   await contains(".o_xt_gl_filters").click();
   expect(".modal-title").toHaveText("Filtros del libro mayor");

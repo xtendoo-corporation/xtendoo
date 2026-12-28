@@ -11,6 +11,11 @@ import {useService} from "@web/core/utils/hooks";
 import {standardActionServiceProps} from "@web/webclient/actions/action_service";
 
 const MODEL = "xtd.general.ledger";
+// Importes en miles / millones: solo cambia lo que se muestra.
+const ROUNDING = {
+  thousands: {divider: 1000, digits: 0},
+  millions: {divider: 1000000, digits: 2},
+};
 const SESSION_KEY = "xtendoo_general_ledger.options";
 const SESSION_OPTION_KEYS = [
   "period_type",
@@ -24,6 +29,7 @@ const SESSION_OPTION_KEYS = [
   "partner_ids",
   "analytic_ids",
   "hide_zero",
+  "rounding",
 ];
 // "Expand all" would fire one request per account: keep it reasonable.
 const EXPAND_ALL_LIMIT = 30;
@@ -171,6 +177,10 @@ export class XtdGeneralLedger extends Component {
 
   rangeLabel(range) {
     return `${this.formatDate(range.date_from)} – ${this.formatDate(range.date_to)}`;
+  }
+
+  onRoundingChange(ev) {
+    this.load({rounding: ev.target.value});
   }
 
   toggleHideZero() {
@@ -339,7 +349,11 @@ export class XtdGeneralLedger extends Component {
   }
 
   formatAmount(value) {
-    const text = formatFloat(value, {digits: [16, 2]});
+    const rounding = this.state.options.rounding;
+    const spec = ROUNDING[rounding];
+    const text = spec
+      ? formatFloat(value / spec.divider, {digits: [16, spec.digits]})
+      : formatFloat(value, {digits: [16, 2]});
     const symbol = this.state.options.currency_symbol;
     return symbol ? `${text}\u00a0${symbol}` : text;
   }
