@@ -535,3 +535,16 @@ class TestMisReportInteractive(TransactionCase):
         )
         self.assertEqual(cleaned["partner_ids"], partner.ids)
         self.assertEqual(cleaned["analytic_ids"], [])
+
+    def test_pdf_title_has_period_and_comparison_is_landscape(self):
+        result = self.service.get_report_data(self._options())
+        instance = self.env["mis.report.instance"].browse(result["options"]["instance_id"])
+        self.assertNotIn("Interactive", instance.name)
+        self.assertIn(self.report.name, instance.name)
+        self.assertIn("2026", instance.name)
+        self.assertFalse(instance.landscape_pdf)
+        compared = self.service.get_report_data(
+            self._options(comparison="previous_year")
+        )
+        instance = self.env["mis.report.instance"].browse(compared["options"]["instance_id"])
+        self.assertTrue(instance.landscape_pdf)

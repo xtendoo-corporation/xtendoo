@@ -6,6 +6,7 @@ from dateutil.relativedelta import relativedelta
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
+from odoo.tools import format_date
 
 
 class MisReportInteractive(models.AbstractModel):
@@ -384,16 +385,21 @@ class MisReportInteractive(models.AbstractModel):
         self._clear_periods(instance)
         instance.sudo().write(
             {
+                # The name is the title of the PDF: report and period.
                 "name": _(
-                    "Interactive: %s",
-                    self.env["mis.report"].browse(options["report_id"]).name,
+                    "%(report)s (%(date_from)s - %(date_to)s)",
+                    report=self.env["mis.report"].browse(options["report_id"]).name,
+                    date_from=format_date(self.env, date_from),
+                    date_to=format_date(self.env, date_to),
                 ),
                 "report_id": options["report_id"],
                 "date_from": date_from,
                 "date_to": date_to,
                 "target_move": options["target_move"],
                 "analytic_domain": repr(list(analytic_domain)),
-                "landscape_pdf": options["landscape_pdf"],
+                # Comparison columns do not fit a portrait page.
+                "landscape_pdf": options["landscape_pdf"]
+                or options["comparison"] != "none",
                 "display_columns_description": options["display_columns_description"],
                 "wide_display_by_default": options["wide_display_by_default"],
                 "interactive_allow_account_details": options["allow_account_details"],
