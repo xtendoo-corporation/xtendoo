@@ -3,12 +3,12 @@
 import { NavBar } from "@web/webclient/navbar/navbar";
 import { AppsMenu } from "@web_responsive/components/apps_menu/apps_menu.esm";
 import { patch } from "@web/core/utils/patch";
-import { useBus, useService } from "@web/core/utils/hooks";
+import { useService } from "@web/core/utils/hooks";
 import { user } from "@web/core/user";
 import { _t } from "@web/core/l10n/translation";
 import { onMounted, onWillUnmount, useEffect, useRef, useState } from "@odoo/owl";
 
-const XTD_DASHBOARD_MENU_XMLID = "xtendoo_xtd_theme.menu_xtd_dashboard";
+const XTD_DASHBOARD_MENU_XMLID = "xtendoo_xtd_dashboard.menu_xtd_dashboard";
 const XTD_SIDEBAR_HIDDEN_CLASS = "xtd-sidebar-hidden";
 const XTD_SETTINGS_MENU_XMLID = "base.menu_administration";
 
@@ -16,12 +16,6 @@ patch(NavBar.prototype, {
     setup() {
         super.setup(...arguments);
         this.xtdState = useState({
-            // Colapsado (solo iconos) por defecto; se expande al pasar el
-            // cursor por encima (ver xtd_sidebar_toggle.scss, :hover sobre
-            // body.xtd-sidebar-hidden .xtd-sidebar-panel). Que colapse no
-            // significa que desaparezca: eso lo garantiza _closeAppMenuSidebar
-            // más abajo, que es un estado del core totalmente independiente.
-            isSidebarVisible: false,
             // En Ajustes el menú arranca contraído del todo; esto recuerda si
             // el usuario lo ha sacado a mano durante esa visita.
             settingsExpanded: false,
@@ -84,9 +78,6 @@ patch(NavBar.prototype, {
             this._xtdNavbarResizeObserver?.disconnect();
         });
 
-        useBus(this.env.bus, "XTD_SIDEBAR:TOGGLE", () => {
-            this.toggleXtdSidebar();
-        });
     },
 
     get isXtdInSettings() {
@@ -145,11 +136,6 @@ patch(NavBar.prototype, {
 
     onXtdNavbarSearchClick() {
         this.xtdCommand.openMainPalette({ searchValue: "/" }, null);
-    },
-
-    toggleXtdSidebar() {
-        this.xtdState.isSidebarVisible = !this.xtdState.isSidebarVisible;
-        document.body.classList.toggle(XTD_SIDEBAR_HIDDEN_CLASS, !this.xtdState.isSidebarVisible);
     },
 
     _openAppMenuSidebar() {
@@ -256,10 +242,6 @@ patch(AppsMenu.prototype, {
     setup() {
         super.setup(...arguments);
         this.ui = useState(useService("ui"));
-    },
-
-    toggleXtdSidebar() {
-        this.env.bus.trigger("XTD_SIDEBAR:TOGGLE");
     },
 
     onXtdAppsButtonClick() {

@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="xtendoo_xtd_dashboard.PeriodButtons">
+        <div class="btn-group btn-group-sm" role="group">
+            <button type="button" class="btn rounded-pill px-3" t-att-aria-pressed="props.value === 'week'"
+                    t-att-class="props.value === 'week' ? 'btn-primary' : 'btn-light'"
+                    t-on-click="() => props.onChange('week')">Semana</button>
+            <button type="button" class="btn rounded-pill px-3" t-att-aria-pressed="props.value === 'month'"
+                    t-att-class="props.value === 'month' ? 'btn-primary' : 'btn-light'"
+                    t-on-click="() => props.onChange('month')">Mes</button>
+            <button type="button" class="btn rounded-pill px-3" t-att-aria-pressed="props.value === 'year'"
+                    t-att-class="props.value === 'year' ? 'btn-primary' : 'btn-light'"
+                    t-on-click="() => props.onChange('year')">Año</button>
+        </div>
+    </t>
+
+    <t t-name="xtendoo_xtd_dashboard.KpiCard">
+        <div class="card border-0 shadow-sm rounded-dashboard h-100 kpi-card kpi-card--compact cursor-pointer"
+             role="button" tabindex="0" t-att-aria-label="spec.label"
+             t-on-click="open" t-on-keydown="onKeydown">
+            <div class="kpi-card__summary">
+                <div class="d-flex align-items-start justify-content-between gap-2">
+                    <div class="d-flex align-items-center min-w-0">
+                        <span t-attf-class="kpi-card__icon xtdd-accent-#{key}">
+                            <i t-attf-class="fa #{spec.icon}" aria-hidden="true"/>
+                        </span>
+                        <span class="kpi-card__title text-truncate">
+                            <t t-esc="spec.label"/>
+                            <span class="kpi-card__value">(<t t-esc="kpi.value"/>)</span>
+                        </span>
+                    </div>
+                    <button t-if="canCreate" type="button" class="kpi-card__create"
+                            t-att-title="spec.create" t-att-aria-label="spec.create"
+                            t-on-click.stop="create">
+                        <span aria-hidden="true">+</span>
+                    </button>
+                </div>
+                <div class="kpi-card__meta">
+                    <span class="kpi-card__total" t-esc="total"/>
+                    <span t-if="trend !== null" t-attf-class="kpi-card__trend text-#{trend >= 0 ? 'success' : 'danger'}">
+                        <i t-attf-class="fa fa-arrow-#{trend >= 0 ? 'up' : 'down'}" aria-hidden="true"/>
+                        <span class="fw-bold"><t t-if="trend > 0">+</t><t t-esc="trend"/>%</span>
+                        <span class="text-muted fw-normal">vs mes anterior, a igual fecha</span>
+                    </span>
+                    <span t-else="" class="kpi-card__trend text-muted" title="Sin datos para comparar">Sin comparación</span>
+                </div>
+                <div t-if="recent.length" class="kpi-card__list">
+                    <div t-foreach="recent" t-as="item" t-key="item.id" class="d-flex justify-content-between align-items-center xtd-recent-row kpi-card__row">
+                        <div class="text-truncate me-2">
+                            <span class="small fw-medium d-block text-truncate" t-esc="item.name"/>
+                            <span class="x-small text-muted" t-esc="item.partnerName"/>
+                        </div>
+                        <div class="text-end flex-shrink-0">
+                            <span class="small fw-bold d-block" t-esc="item.amount"/>
+                            <span class="x-small text-muted" t-esc="item.date"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="xtendoo_xtd_dashboard.SalesChart">
+        <div class="card border-0 shadow-sm rounded-dashboard p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="fw-bold mb-0" t-esc="props.block.name"/>
+                <PeriodButtons value="state.period" onChange.bind="onChangePeriod"/>
+            </div>
+            <div class="chart-container flex-grow-1 position-relative">
+                <canvas t-ref="canvas" class="xtd-chart-canvas" role="img" aria-label="Presupuestos y pedidos de venta por periodo"/>
+            </div>
+            <div class="row g-0 mt-auto pt-4 border-top">
+                <div class="col text-center">
+                    <span class="text-muted x-small d-block mb-1">Presupuestos</span>
+                    <span class="fw-bold h5 mb-0" t-esc="summary.quotations"/>
+                </div>
+                <div class="col text-center border-start">
+                    <span class="text-muted x-small d-block mb-1">Pedidos</span>
+                    <span class="fw-bold h5 mb-0" t-esc="summary.orders"/>
+                </div>
+                <div class="col text-center border-start">
+                    <span class="text-muted x-small d-block mb-1">Conversión</span>
+                    <span class="fw-bold h5 mb-0" t-esc="summary.conversion"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="xtendoo_xtd_dashboard.OrderStatus">
+        <div class="card border-0 shadow-sm rounded-dashboard p-4 h-100">
+            <h5 class="fw-bold mb-4" t-esc="props.block.name"/>
+            <div class="d-flex flex-column align-items-center justify-content-center h-100">
+                <div class="donut-chart-container mb-4">
+                    <canvas t-ref="canvas" class="xtd-donut-canvas" role="img" aria-label="Pedidos por estado"/>
+                    <div class="donut-center-label">
+                        <span class="fw-black h4 mb-0" t-esc="total"/>
+                        <span class="text-muted x-small">Pedidos</span>
+                    </div>
+                </div>
+                <div class="w-100 vstack gap-2">
+                    <div t-foreach="statuses" t-as="status" t-key="status.state" class="d-flex align-items-center justify-content-between small">
+                        <div class="d-flex align-items-center gap-2">
+                            <div t-attf-class="rounded-circle status-dot status-dot--#{status.state}"/>
+                            <span class="text-muted" t-esc="status.label"/>
+                        </div>
+                        <span class="fw-bold" t-esc="status.count"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="xtendoo_xtd_dashboard.TopProducts">
+        <div class="card border-0 shadow-sm rounded-dashboard p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0" t-esc="props.block.name"/>
+                <PeriodButtons value="state.period" onChange.bind="onChangePeriod"/>
+            </div>
+            <div class="vstack gap-4 flex-grow-1 justify-content-center">
+                <div t-foreach="state.products" t-as="product" t-key="product.id" class="xtd-top-product-row">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="xtd-rank-badge" t-esc="product_index + 1"/>
+                            <span class="fw-semibold small text-truncate" t-esc="product.name"/>
+                        </div>
+                        <div class="text-end flex-shrink-0 ms-2">
+                            <span class="fw-bold small" t-esc="product.amount"/>
+                            <span class="text-muted x-small ms-1"><t t-esc="product.qty"/> uds</span>
+                        </div>
+                    </div>
+                    <div class="xtd-bar-track">
+                        <div class="xtd-bar-fill" t-att-style="'width: ' + product.barWidth + '%'"/>
+                    </div>
+                </div>
+                <div t-if="!state.products.length" class="text-center text-muted small py-4">
+                    <i class="fa fa-inbox fa-2x d-block mb-2 opacity-50" aria-hidden="true"/>
+                    Sin datos en este periodo
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="xtendoo_xtd_dashboard.Activities">
+        <div class="card border-0 shadow-sm rounded-dashboard p-4 h-100">
+            <h4 class="fw-bold mb-4" t-esc="props.block.name"/>
+            <div class="vstack gap-4">
+                <div t-foreach="state.activities" t-as="activity" t-key="activity.id" class="d-flex align-items-center gap-3 activity-item p-2 rounded-dashboard">
+                    <div class="activity-item__icon p-3 rounded-dashboard">
+                        <i class="fa fa-calendar-check-o fa-lg" aria-hidden="true"/>
+                    </div>
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold small text-truncate" t-esc="activity.res_name"/>
+                            <span t-attf-class="xtd-due xtd-due--#{activity.due} x-small fw-black" t-esc="activity.date"/>
+                        </div>
+                        <div class="text-muted x-small text-truncate">
+                            <t t-if="activity.summary" t-esc="activity.summary"/>
+                            <t t-else="">Sin descripción</t>
+                        </div>
+                    </div>
+                </div>
+                <div t-if="!state.activities.length" class="text-center py-4 my-auto">
+                    <i class="fa fa-check-circle-o fa-3x text-success mb-2 opacity-50" aria-hidden="true"/>
+                    <p class="text-muted small mb-0">¡Todo al día!</p>
+                </div>
+            </div>
+            <button type="button" class="btn btn-link fw-bold text-decoration-none mt-auto pt-4 shadow-none btn-hover-arrow" t-on-click="openAll">
+                Ver todas las actividades <i class="fa fa-arrow-right ms-2" aria-hidden="true"/>
+            </button>
+        </div>
+    </t>
+
+    <t t-name="xtendoo_xtd_dashboard.GenericBlock">
+        <div class="card border-0 shadow-sm rounded-dashboard p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h5 class="fw-bold mb-0" t-esc="props.block.name"/>
+                <span class="badge rounded-pill text-bg-light" t-esc="typeLabel"/>
+            </div>
+            <div t-if="!state.records.length" class="text-center py-5">
+                <i class="fa fa-list-ul fa-3x text-muted mb-3 opacity-25" aria-hidden="true"/>
+                <p class="text-muted small">Sin datos</p>
+            </div>
+            <div t-elif="props.block.component === 'generic_kanban'" class="xtd-dashboard-kanban-grid">
+                <button t-foreach="state.records" t-as="record" t-key="record.id" type="button" class="xtd-dashboard-kanban-card" t-on-click="() => this.open(record)">
+                    <div t-attf-class="xtd-dashboard-kanban-card__accent xtdd-fill-#{accent(record_index)}"/>
+                    <div class="xtd-dashboard-kanban-card__body">
+                        <span class="xtd-dashboard-kanban-card__title" t-esc="title(record)"/>
+                        <span t-foreach="fields.slice(1)" t-as="field" t-key="field" class="xtd-dashboard-kanban-card__line">
+                            <small class="text-muted fw-bold text-uppercase" t-esc="label(field)"/>
+                            <span t-if="type(field) === 'selection'" t-att-class="'badge rounded-pill ' + stateClass(record[field])" t-esc="format(record, field)"/>
+                            <span t-else="" t-att-class="fieldClass(field)" t-esc="format(record, field) || '—'"/>
+                        </span>
+                    </div>
+                </button>
+            </div>
+            <div t-else="" class="vstack gap-1">
+                <button t-foreach="state.records" t-as="record" t-key="record.id" type="button" class="xtd-feed-row" t-on-click="() => this.open(record)">
+                    <div t-attf-class="xtd-feed-dot xtdd-fill-#{accent(record_index)}"/>
+                    <div class="xtd-feed-body">
+                        <div class="xtd-feed-top">
+                            <span class="fw-bold small text-truncate" t-esc="title(record)"/>
+                            <div class="xtd-feed-extras">
+                                <t t-foreach="fields.slice(1)" t-as="field" t-key="field">
+                                    <span t-if="type(field) === 'selection'" t-att-class="'badge rounded-pill ' + stateClass(record[field])" t-esc="format(record, field)"/>
+                                    <span t-elif="type(field) === 'monetary'" class="fw-bold x-small" t-esc="format(record, field)"/>
+                                </t>
+                            </div>
+                        </div>
+                        <div t-if="fields.length > 1" class="xtd-feed-details">
+                            <t t-foreach="fields.slice(1)" t-as="field" t-key="field">
+                                <span t-if="type(field) !== 'selection' and type(field) !== 'monetary'" class="x-small text-muted me-3">
+                                    <span class="fw-bold text-uppercase" t-esc="label(field)"/>
+                                    <t t-esc="' ' + format(record, field)"/>
+                                </span>
+                            </t>
+                        </div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>

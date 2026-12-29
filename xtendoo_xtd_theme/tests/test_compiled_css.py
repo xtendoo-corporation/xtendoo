@@ -71,16 +71,13 @@ class TestXtdThemeCompiledCss(TransactionCase):
         for css in (self.light, self.dark):
             self.assertRule(css, ".xtd-sidebar-panel", "width:280px", "z-index:1040")
 
-    def test_status_icon_colours_are_kept_in_both_schemes(self):
-        """Los iconos van en el color del texto, pero los de estado (presencia,
-        actividades) conservan su color propio."""
+    def test_icons_take_text_colour_without_forcing_it(self):
+        """Los iconos van en el color del texto con especificidad cero: cualquier
+        color de Odoo o de otro módulo gana sin necesidad de excepciones."""
         for scheme, css in (("light", self.light), ("dark", self.dark)):
-            for status in ("text-success", "text-warning", "text-danger"):
-                with self.subTest(scheme=scheme, status=status):
-                    self.assertRegex(
-                        css,
-                        rf"\.{status}:is\([^)]*\)\{{color:#[0-9a-f]{{6}}!important",
-                    )
+            with self.subTest(scheme=scheme):
+                self.assertRegex(css, r":where\(\.o_web_client\) :where\(\.fa, ?\.oi\)\{color:var\(--xtd-ink\);?\}")
+                self.assertNotRegex(css, r"\.text-success:is\([^)]*\)\{color")
 
     def test_dark_dialogs_dropdowns_and_notifications_are_raised_surfaces(self):
         self.assertRule(self.dark, ".modal-content", "background:var(--xtd-raised)")
@@ -102,7 +99,7 @@ class TestXtdThemeCompiledCss(TransactionCase):
         for scheme, css in (("light", self.light), ("dark", self.dark)):
             with self.subTest(scheme=scheme):
                 self.assertRegex(css, r"\.o_form_view a\.o_form_uri:not\(\.btn\)[^{]*\{color:var\(--xtd-ink\)!important")
-                self.assertRule(css, ".o_web_client .o_priority a.o_priority_star.fa-star", "color:var(--xtd-star)!important")
+                self.assertRule(css, ".o_web_client .o_priority a.o_priority_star.fa-star", "color:var(--xtd-star)")
         self.assertRule(self.light, ":root", "--xtd-star:#f0ad00")
         self.assertRule(self.dark, ":root", "--xtd-star:#ffd166")
 
@@ -133,12 +130,6 @@ class TestXtdThemeCompiledCss(TransactionCase):
         self.assertRule(
             self.light, ".o_control_panel .o_last_breadcrumb_item",
             "color:var(--xtd-ink, #151515)", "font-weight:600",
-        )
-
-    def test_dashboard_activity_date_is_a_single_line_pill(self):
-        self.assertRule(
-            self.light, ".o_xtd_dashboard .activity-item .text-danger.x-small",
-            "white-space:nowrap", "border-radius:999px",
         )
 
     def test_form_list_amount_column_stays_visible(self):

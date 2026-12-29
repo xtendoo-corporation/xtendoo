@@ -54,12 +54,8 @@
             <attribute name="class" add="xtd-sidebar-panel" separator=" "/>
         </xpath>
 
-        <!-- Inyectamos el logo y quitamos el botón 'All Apps' original para un diseño más limpio -->
-        <xpath expr="//div[hasclass('o_sidebar_topbar')]" position="replace">
-            <div class="o_sidebar_topbar d-flex align-items-center flex-shrink-0 py-4 px-3 mb-3">
-                <img src="/xtendoo_xtd_theme/static/src/img/xtd_logo.svg" class="img-fluid" style="max-height: 40px;"/>
-            </div>
-        </xpath>
+        <!-- Sin cabecera: el botón de inicio de la barra superior ya lleva la marca -->
+        <xpath expr="//div[hasclass('o_sidebar_topbar')]" position="replace"/>
 
         <!-- Aseguramos que el contenido del sidebar siempre use la lista de apps completa -->
         <xpath expr="//nav[hasclass('o_burger_menu_content')]" position="replace">

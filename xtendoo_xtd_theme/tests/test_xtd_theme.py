@@ -131,7 +131,7 @@ class TestXtdTheme(TransactionCase):
         templates_path = self.module_path / "views" / "webclient_templates.xml"
         content = templates_path.read_text(encoding="utf-8")
 
-        self.assertIn('<meta name="theme-color" content="#FF7A00"/>', content)
+        self.assertIn('<meta name="theme-color" content="#f45700"/>', content)
 
     def test_xtd_theme_pos_assets_are_declared(self):
         manifest = get_manifest("xtendoo_xtd_theme")

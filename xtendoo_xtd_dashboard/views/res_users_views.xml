@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_simple_modif_xtd_dashboard" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.xtd.dashboard</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='other_preferences']" position="inside">
+                <field name="xtd_use_custom_dashboard" string="Dashboard personalizado Xtd"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_users_form_xtd_dashboard" model="ir.ui.view">
+        <field name="name">res.users.form.xtd.dashboard</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='other_preferences']" position="inside">
+                <field name="xtd_use_custom_dashboard" string="Dashboard personalizado Xtd"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

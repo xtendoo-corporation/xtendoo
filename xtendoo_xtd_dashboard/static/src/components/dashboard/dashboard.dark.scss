@@ -1,0 +1,46 @@
+// Modo oscuro del dashboard: solo cambian los colores propios; superficies,
+// texto y líneas salen de los tokens (--xtd-*) del tema.
+.o_xtd_dashboard {
+    --xtdd-accent: var(--xtd-orange, #ff7a3d);
+    --xtdd-surface: var(--xtd-surface, #232220);
+    --xtdd-surface-soft: var(--xtd-surface-soft, #1f1e1c);
+    --xtdd-ink: var(--xtd-ink, #e9e5df);
+    --xtdd-ink-soft: var(--xtd-ink-soft, #c9c3bb);
+    --xtdd-muted: var(--xtd-muted, #a09a92);
+    --xtdd-line: var(--xtd-line, #302e2b);
+    --xtdd-canvas: var(--xtd-deep, #1a1918);
+    --xtdd-sales: #ffb07f;
+    --xtdd-orders: #aeb4ff;
+    --xtdd-purchase_orders: #ff8f9b;
+    --xtdd-invoiced: #8ee2a2;
+
+    .xtd-due--overdue {
+        color: #ff8585;
+    }
+
+    .xtd-due--today {
+        color: #ffd166;
+    }
+
+    .kpi-card__create,
+    .kpi-card__create span {
+        color: var(--xtd-chrome, #151412);
+    }
+
+    .kpi-card__create {
+        background: var(--xtdd-accent);
+
+        &:hover {
+            background: #ff9560;
+        }
+    }
+
+    // !important: las utilidades text-* de Bootstrap ya lo llevan.
+    .kpi-card__trend.text-success {
+        color: #75d69c !important;
+    }
+
+    .kpi-card__trend.text-danger {
+        color: #ff8585 !important;
+    }
+}

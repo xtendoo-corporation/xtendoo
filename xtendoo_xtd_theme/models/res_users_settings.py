@@ -31,9 +31,6 @@ class ResUsersSettings(models.Model):
         string="Show Xtd Sidebar Menu",
         default=True,
     )
-    xtd_use_custom_dashboard = fields.Boolean(
-        string="Use Custom Xtd Dashboard",
-    )
 
     # Franja horaria visible en las vistas de día y semana del calendario.
     xtd_calendar_hour_start = fields.Integer(

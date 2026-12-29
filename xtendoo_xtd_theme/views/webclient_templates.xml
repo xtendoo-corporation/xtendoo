@@ -29,13 +29,13 @@
                             <t t-out="0"/>
                         </div>
                     </div>
-                </div>
-                <div class="xtd-login-footer-links" t-if="not disable_footer">
-                    <t t-if="not disable_database_manager">
-                        <a href="/web/database/manager">Manage Xtd Databases</a>
-                        <span>|</span>
-                    </t>
-                    <span>Powered by Xtd</span>
+                    <div class="xtd-login-footer-links" t-if="not disable_footer">
+                        <t t-if="not disable_database_manager">
+                            <a href="/web/database/manager">Manage Xtd Databases</a>
+                            <span>|</span>
+                        </t>
+                        <span>Powered by Xtd</span>
+                    </div>
                 </div>
             </t>
         </xpath>
@@ -137,10 +137,10 @@
         </xpath>
         <xpath expr="//div[hasclass('field-name')]" position="replace">
             <div class="mb-4 field-name">
-                <label for="name" class="form-label">Empresa</label>
+                <label for="name" class="form-label">Nombre y apellidos</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fa fa-building-o"/></span>
-                    <input type="text" placeholder="Nombre de tu empresa" name="name" t-att-value="name" id="name" class="form-control" autofocus="autofocus" required="required"/>
+                    <span class="input-group-text"><i class="fa fa-user-o"/></span>
+                    <input type="text" placeholder="Tu nombre y apellidos" name="name" t-att-value="name" id="name" class="form-control" autofocus="autofocus" required="required"/>
                 </div>
             </div>
         </xpath>
@@ -167,7 +167,7 @@
     <!-- Meta theme color -->
     <template id="webclient_bootstrap_xtd_theme_color" inherit_id="web.webclient_bootstrap" name="Xtd Webclient Bootstrap Theme Color">
         <xpath expr="//meta[@name='theme-color']" position="replace">
-            <meta name="theme-color" content="#FF7A00"/>
+            <meta name="theme-color" content="#f45700"/>
             <!--
                 Con la preferencia "Sistema" el servidor no conoce el tema del
                 navegador en la primera carga y pintaba claro: el cliente lo

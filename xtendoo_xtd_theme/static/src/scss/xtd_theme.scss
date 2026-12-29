@@ -1,11 +1,23 @@
-:root{--xtd-selected:rgba(244,87,0,.09);--xtd-scroll:rgba(21,21,21,.22);--xtd-star:#f0ad00;--xtd-series-secondary:rgba(244,87,0,.28);--xtd-orange:#f45700;--xtd-burgundy:#4a0823;--xtd-ink:#151515;--xtd-paper:#f7f5f2;--xtd-line:#dedbd6;--xtd-muted:#8b8790;--xtd-radius:10px;--o-brand-primary:var(--xtd-orange);--o-brand-odoo:var(--xtd-burgundy);--o-brand-secondary:var(--xtd-ink);--bs-primary:var(--xtd-burgundy);--bs-primary-rgb:74,8,35;--bs-primary-text-emphasis:var(--xtd-burgundy);--bs-primary-bg-subtle:#f4eef1;--bs-primary-border-subtle:#decfd6;--bs-focus-ring-color:rgba(74,8,35,.16)}
+:root{--xtd-selected:rgba(244,87,0,.09);--xtd-scroll:rgba(21,21,21,.22);--xtd-star:#f0ad00;--xtd-series-secondary:rgba(244,87,0,.28);--xtd-orange:#{$xtd-orange};--xtd-burgundy:#{$xtd-burgundy};--xtd-ink:#{$xtd-ink};--xtd-paper:#f7f5f2;--xtd-line:#dedbd6;--xtd-muted:#8b8790;--xtd-radius:10px;--o-brand-primary:var(--xtd-orange);--o-brand-odoo:var(--xtd-burgundy);--o-brand-secondary:var(--xtd-ink);--bs-primary:var(--xtd-burgundy);--bs-primary-rgb:74,8,35;--bs-primary-text-emphasis:var(--xtd-burgundy);--bs-primary-bg-subtle:#f4eef1;--bs-primary-border-subtle:#decfd6;--bs-focus-ring-color:rgba(74,8,35,.16)}
 body{background:var(--xtd-paper);color:var(--xtd-ink)}
 *{scrollbar-color:var(--xtd-scroll) transparent;scrollbar-width:thin}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:var(--xtd-scroll);border:2px solid transparent;border-radius:999px;background-clip:padding-box}
 ::-webkit-scrollbar-thumb:hover{background:var(--xtd-orange);background-clip:padding-box}
-.o_web_client :is(i,span,a,button,div).fa,.o_web_client :is(i,span,a,button,div).oi,.o_web_client :is(i,span,a,button,div)[class^="fa-"],.o_web_client :is(i,span,a,button,div)[class*=" fa-"],.o_web_client :is(i,span,a,button,div)[class^="oi-"],.o_web_client :is(i,span,a,button,div)[class*=" oi-"]{color:var(--xtd-ink)!important}.o_web_client :is(.btn-primary,.btn-danger,.btn-success,.btn-warning,.btn-info,.o_form_button_save,.o_list_button_add,.o_control_panel .o-kanban-button-new):is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]),.o_web_client :is(.btn-primary,.btn-danger,.btn-success,.btn-warning,.btn-info,.o_form_button_save,.o_list_button_add,.o_control_panel .o-kanban-button-new) :is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]){color:inherit!important}
+// Iconos en el color del texto. Con especificidad cero (:where) ganan al color
+// heredado (enlaces) pero pierden ante cualquier color que ponga Odoo u otro
+// módulo (.text-success, estrellas de prioridad...): sin !important ni listas de
+// excepciones.
+:where(.o_web_client) :where(.fa, .oi) {
+    color: var(--xtd-ink);
+}
+
+// Dentro de un botón, el color del botón.
+:where(.o_web_client .btn) :where(.fa, .oi),
+:where(.o_web_client) :where(.btn):where(.fa, .oi) {
+    color: inherit;
+}
 .btn-primary,.o_form_button_save,.o_list_button_add,.o_control_panel .o-kanban-button-new{--btn-bg:var(--xtd-ink);--btn-border-color:var(--xtd-ink);background:var(--xtd-ink)!important;border-color:var(--xtd-ink)!important;color:#fff!important;border-radius:var(--xtd-radius)}
 .btn-primary:hover,.o_form_button_save:hover,.o_list_button_add:hover,.o_control_panel .o-kanban-button-new:hover{background:var(--xtd-burgundy)!important;border-color:var(--xtd-burgundy)!important}
 .btn-secondary,.btn-light{border-color:var(--xtd-line);border-radius:var(--xtd-radius)}
@@ -27,13 +39,6 @@ a,.btn-link{color:var(--xtd-burgundy)}a:hover,.btn-link:hover{color:var(--xtd-or
 .o_home_menu,.o_web_client > .o_action_manager{background:linear-gradient(180deg,#fff 0,var(--xtd-paper) 100%)}
 .o_base_settings_view .o_form_renderer{--settings__tab-bg:#fbfbfb;--settings__tab-bg--active:#fff;--settings__tab-color:var(--xtd-muted);--settings__title-bg:#efeae5;--bs-primary:var(--xtd-ink);--bs-primary-rgb:21,21,21;--bs-primary-text-emphasis:var(--xtd-ink);--bs-primary-bg-subtle:#f7f5f2;--bs-primary-border-subtle:var(--xtd-line)}.o_base_settings_view .o_setting_container{background:linear-gradient(180deg,#fff 0,var(--xtd-paper) 100%)}.o_base_settings_view .settings_tab{border-right:1px solid var(--xtd-line)!important;box-shadow:none!important}.o_base_settings_view .settings_tab .tab{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--xtd-muted)!important;font-weight:500!important;padding:0 1.5rem 0 1rem!important;transition:background-color .15s ease,box-shadow .15s ease,color .15s ease}.o_base_settings_view .settings_tab .tab:hover{background:#f7f5f2!important;color:var(--xtd-ink)!important}.o_base_settings_view .settings_tab .tab.selected,.o_base_settings_view .settings_tab .tab.current,.o_base_settings_view .settings_tab .tab.text-bg-primary,.o_base_settings_view .settings_tab .tab.bg-primary-subtle{background:#fff!important;color:var(--xtd-burgundy)!important;box-shadow:inset 3px 0 0 var(--xtd-orange)!important}.o_base_settings_view .settings_tab .tab.selected::after,.o_base_settings_view .settings_tab .tab.current::after,.o_base_settings_view .settings_tab .tab.text-bg-primary::after,.o_base_settings_view .settings_tab .tab.bg-primary-subtle::after{background:var(--xtd-orange)!important;opacity:1!important}.o_base_settings_view .settings_tab .tab.text-bg-primary,.o_base_settings_view .settings_tab .tab.bg-primary-subtle,.o_base_settings_view .settings .text-bg-primary,.o_base_settings_view .settings .bg-primary-subtle{background-color:#fff!important;border-color:var(--xtd-line)!important;color:var(--xtd-burgundy)!important}.o_base_settings_view .settings{background:#fff!important}.o_base_settings_view .app_settings_block > h2,.o_base_settings_view .settingSearchHeader{background:#efeae5!important;color:var(--xtd-ink)!important}.o_base_settings_view .o_setting_box{margin-bottom:12px}.o_base_settings_view .o_setting_right_pane{border-left:1px solid var(--xtd-line)!important;padding-left:14px}@media (max-width:767.98px){.o_base_settings_view .settings_tab{border-bottom:1px solid var(--xtd-line)!important;border-right:0!important}.o_base_settings_view .settings_tab .tab.selected,.o_base_settings_view .settings_tab .tab.current,.o_base_settings_view .settings_tab .tab.text-bg-primary,.o_base_settings_view .settings_tab .tab.bg-primary-subtle{background:transparent!important;box-shadow:none!important}.o_base_settings_view .settings_tab .tab.text-bg-primary,.o_base_settings_view .settings_tab .tab.bg-primary-subtle{background-color:transparent!important}.o_base_settings_view .settings_tab .tab.selected::after,.o_base_settings_view .settings_tab .tab.current::after,.o_base_settings_view .settings_tab .tab.text-bg-primary::after,.o_base_settings_view .settings_tab .tab.bg-primary-subtle::after{background:var(--xtd-orange)!important;opacity:1!important}}
 .o_brand_promotion{display:none!important}
-
-.o_web_client .text-success:is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]){color:#198754!important}
-.o_web_client .text-warning:is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]){color:#ffc107!important}
-.o_web_client .text-danger:is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]){color:#dc3545!important}
-.o_web_client .text-muted:is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]){color:#6c757d!important}
-.o_web_client .o-yellow:is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]){color:#f0ad00!important}
-.o_web_client .text-700:is(.fa,.oi,[class^="fa-"],[class*=" fa-"],[class^="oi-"],[class*=" oi-"]){color:#6c757d!important}
 
 // Pie de totales de las listas. Odoo solo crea celdas en el pie hasta la
 // última columna con total, y el navegador solo pinta el fondo del pie detrás
@@ -93,9 +98,8 @@ a,.btn-link{color:var(--xtd-burgundy)}a:hover,.btn-link:hover{color:var(--xtd-or
     }
 }
 
-// Prioridad (estrellas) y favoritos: el tema pone todos los iconos en el color
-// del texto, lo que las dejaba sin el amarillo que indica "marcada".
+// Favoritos y prioridad marcados: amarillo.
 .o_web_client .o_priority a.o_priority_star.fa-star,
 .o_web_client .o_favorite .fa-star {
-    color: var(--xtd-star) !important;
+    color: var(--xtd-star);
 }

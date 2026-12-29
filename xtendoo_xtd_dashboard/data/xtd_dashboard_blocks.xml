@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--  BLOQUES DE SISTEMA (componentes OWL nativos)  -->
+
+    <record id="xtd_dashboard_block_kpi_sales" model="xtd.dashboard.block">
+        <field name="name">Pedidos venta</field>
+        <field name="technical_key">kpi_sales</field>
+        <field name="block_type">kpi_grid</field>
+        <field name="component">single_kpi</field>
+        <field name="default_size">small</field>
+        <field name="sequence">11</field>
+        <field name="config" eval="{'kpi_key': 'sales'}"/>
+    </record>
+
+    <record id="xtd_dashboard_block_kpi_orders" model="xtd.dashboard.block">
+        <field name="name">Presupuestos</field>
+        <field name="technical_key">kpi_orders</field>
+        <field name="block_type">kpi_grid</field>
+        <field name="component">single_kpi</field>
+        <field name="default_size">small</field>
+        <field name="sequence">12</field>
+        <field name="config" eval="{'kpi_key': 'orders'}"/>
+    </record>
+
+    <record id="xtd_dashboard_block_kpi_purchase_orders" model="xtd.dashboard.block">
+        <field name="name">Compras</field>
+        <field name="technical_key">kpi_purchase_orders</field>
+        <field name="block_type">kpi_grid</field>
+        <field name="component">single_kpi</field>
+        <field name="default_size">small</field>
+        <field name="sequence">13</field>
+        <field name="config" eval="{'kpi_key': 'purchase_orders'}"/>
+    </record>
+
+    <record id="xtd_dashboard_block_kpi_invoiced" model="xtd.dashboard.block">
+        <field name="name">Facturado</field>
+        <field name="technical_key">kpi_invoiced</field>
+        <field name="block_type">kpi_grid</field>
+        <field name="component">single_kpi</field>
+        <field name="default_size">small</field>
+        <field name="sequence">14</field>
+        <field name="config" eval="{'kpi_key': 'invoiced'}"/>
+    </record>
+
+    <record id="xtd_dashboard_block_sales_chart" model="xtd.dashboard.block">
+        <field name="name">Presupuestos vs Pedidos</field>
+        <field name="technical_key">sales_chart</field>
+        <field name="block_type">chart</field>
+        <field name="component">sales_chart</field>
+        <field name="model_name">sale.order</field>
+        <field name="default_size">large</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <record id="xtd_dashboard_block_activities" model="xtd.dashboard.block">
+        <field name="name">Actividades pendientes</field>
+        <field name="technical_key">pending_activities</field>
+        <field name="block_type">list</field>
+        <field name="component">pending_activities</field>
+        <field name="model_name">mail.activity</field>
+        <field name="default_size">medium</field>
+        <field name="sequence">30</field>
+    </record>
+
+    <record id="xtd_dashboard_block_top_products" model="xtd.dashboard.block">
+        <field name="name">Top productos</field>
+        <field name="technical_key">top_products</field>
+        <field name="block_type">list</field>
+        <field name="component">top_products</field>
+        <field name="model_name">sale.order.line</field>
+        <field name="default_size">large</field>
+        <field name="sequence">40</field>
+    </record>
+
+    <record id="xtd_dashboard_block_order_status" model="xtd.dashboard.block">
+        <field name="name">Estado de pedidos</field>
+        <field name="technical_key">order_status</field>
+        <field name="block_type">status</field>
+        <field name="component">order_status</field>
+        <field name="model_name">sale.order</field>
+        <field name="default_size">medium</field>
+        <field name="sequence">50</field>
+    </record>
+
+<!--  LAYOUT POR DEFECTO                              -->
+    <!--
+        noupdate: el administrador reordena, redimensiona y oculta estos
+        bloques desde "Editar dashboard", y eso se guarda en estos mismos
+        registros. Sin noupdate cada actualización del módulo devolvía el
+        diseño al de fábrica. La visibilidad final va aquí y no en
+        xtd_dashboard_disable_default_blocks.xml por el mismo motivo.
+    -->
+    <data noupdate="1">
+
+        <record id="xtd_dashboard_layout_kpi_sales" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_kpi_sales"/>
+            <field name="sequence">10</field>
+            <field name="size">small</field>
+        </record>
+
+        <record id="xtd_dashboard_layout_kpi_orders" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_kpi_orders"/>
+            <field name="sequence">11</field>
+            <field name="size">small</field>
+        </record>
+
+        <record id="xtd_dashboard_layout_kpi_purchase_orders" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_kpi_purchase_orders"/>
+            <field name="sequence">12</field>
+            <field name="size">small</field>
+        </record>
+
+        <record id="xtd_dashboard_layout_kpi_invoiced" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_kpi_invoiced"/>
+            <field name="sequence">13</field>
+            <field name="size">small</field>
+        </record>
+
+        <record id="xtd_dashboard_layout_sales_chart" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_sales_chart"/>
+            <field name="sequence">20</field>
+            <field name="size">large</field>
+        </record>
+
+        <record id="xtd_dashboard_layout_activities" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_activities"/>
+            <field name="sequence">30</field>
+            <field name="size">medium</field>
+        </record>
+
+        <record id="xtd_dashboard_layout_top_products" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_top_products"/>
+            <field name="sequence">40</field>
+            <field name="size">large</field>
+        </record>
+
+        <record id="xtd_dashboard_layout_order_status" model="xtd.dashboard.layout">
+            <field name="block_id" ref="xtd_dashboard_block_order_status"/>
+            <field name="sequence">50</field>
+            <field name="size">medium</field>
+        </record>
+    </data>
+
+</odoo>

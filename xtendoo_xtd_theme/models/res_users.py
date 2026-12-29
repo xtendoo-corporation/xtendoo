@@ -10,11 +10,6 @@ class ResUsers(models.Model):
         related="res_users_settings_id.color_scheme",
         readonly=False,
     )
-    xtd_use_custom_dashboard = fields.Boolean(
-        related="res_users_settings_id.xtd_use_custom_dashboard",
-        readonly=False,
-    )
-
     xtd_calendar_hour_start = fields.Integer(
         related="res_users_settings_id.xtd_calendar_hour_start",
         readonly=False,
@@ -28,7 +23,6 @@ class ResUsers(models.Model):
     def SELF_READABLE_FIELDS(self):
         return super().SELF_READABLE_FIELDS + [
             "color_scheme",
-            "xtd_use_custom_dashboard",
             "xtd_calendar_hour_start",
             "xtd_calendar_hour_end",
         ]
@@ -37,7 +31,6 @@ class ResUsers(models.Model):
     def SELF_WRITEABLE_FIELDS(self):
         return super().SELF_WRITEABLE_FIELDS + [
             "color_scheme",
-            "xtd_use_custom_dashboard",
             "xtd_calendar_hour_start",
             "xtd_calendar_hour_end",
         ]

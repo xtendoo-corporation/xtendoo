@@ -27,9 +27,6 @@ class TestXtdI18n(TransactionCase):
             "Theme": "Tema",
             "Xtd Error": "Error de Xtd",
             "Manage Xtd Databases": "Gestionar bases de datos de Xtd",
-            "Only internal users can change the dashboard.": (
-                "Solo los usuarios internos pueden modificar el dashboard."
-            ),
         }.items():
             with self.subTest(source=source):
                 self.assertEqual(translations.get(source), expected)
@@ -48,11 +45,3 @@ class TestXtdI18n(TransactionCase):
             for value in pattern.findall(path.read_text(encoding="utf-8")):
                 with self.subTest(file=path.name, value=value):
                     self.assertNotIn("'", value)
-
-    def test_visible_defaults_in_dashboard_js_go_through_translation(self):
-        js = (MODULE_PATH / "static/src/components/dashboard/dashboard.js").read_text(encoding="utf-8")
-
-        for label in ("Pedidos venta", "Presupuestos", "Pedidos de compra", "Facturado (mes)"):
-            with self.subTest(label=label):
-                self.assertIn(f'_t("{label}")', js)
-                self.assertNotIn(f'|| "{label}"', js)

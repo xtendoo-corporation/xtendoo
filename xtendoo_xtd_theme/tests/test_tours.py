@@ -27,7 +27,7 @@ class TestXtdThemeTours(odoo.tests.HttpCase):
 
     def test_xtd_theme_backend_tour(self):
         self.start_tour(
-            "/odoo/action-xtendoo_xtd_theme.action_xtd_dashboard",
+            "/odoo/action-xtendoo_xtd_dashboard.action_xtd_dashboard",
             "xtd_theme_backend_tour",
             login=LOGIN,
         )

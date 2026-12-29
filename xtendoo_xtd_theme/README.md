@@ -1,19 +1,22 @@
 # Xtendoo Xtd Theme
 
-Módulo de identidad visual para transformar el entorno de trabajo Odoo en una experiencia Xtd sobria, estable y minimalista.
+Identidad visual Xtd sobre Odoo 19 Community.
 
 ## Alcance
 
-- Sustituye referencias visibles de Odoo por Xtd en layout, login y promociones de marca.
-- Usa dependencias OCA para eliminar referencias online, portal y correos sin duplicar lógica.
-- Aplica una paleta compacta: naranja Xtd, granate profundo, negro técnico, blanco y grises suaves.
-- Añade logo, símbolo y favicon vectoriales propios.
+- Marca: login, registro, título, favicon, diálogos y gestor de bases de datos.
+- Backend: colores, menú lateral de aplicaciones, panel de control, diálogos y calendario.
+- Modo oscuro compilado con variables SCSS propias (también en el TPV).
+- El dashboard de inicio está en `xtendoo_xtd_dashboard`.
 
 ## Dependencias
 
-- `web`
-- `disable_odoo_online`
-- `mail_debranding`
-- `portal_debranding`
+- `web`, `web_responsive`, `auth_signup`
+- `disable_odoo_online`, `mail_debranding`, `portal_debranding`
+- `xtendoo_xtd_dashboard`
 
 `website_debranding` queda fuera para no instalar `website` de forma implícita.
+
+## Colores
+
+La paleta clara está en `static/src/scss/variables/xtd_palette.scss` y la oscura en `primary_variables.dark.scss`.

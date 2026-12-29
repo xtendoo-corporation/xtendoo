@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="xtendoo_xtd_dashboard.XtdDashboard">
+        <div class="o_xtd_dashboard d-flex h-100 overflow-hidden" t-att-class="{'xtd-dashboard-intro': state.intro}">
+            <div class="o_xtd_dashboard__scroll flex-grow-1 overflow-auto position-relative">
+                <div class="xtd-dashboard-bg"/>
+                <div class="container-fluid p-4 p-xl-5 pt-4 position-relative">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="fw-bold mb-1">Hola, <t t-esc="userFirstName"/></h2>
+                            <p class="text-muted opacity-75">Aquí tienes un resumen de la actividad de tu empresa.</p>
+                        </div>
+                        <div t-if="canEditLayout" class="d-none d-md-flex align-items-center gap-2">
+                            <t t-if="editingLayout">
+                                <span t-if="isLayoutDirty" class="badge rounded-pill text-bg-warning">Cambios sin guardar</span>
+                                <Dropdown t-if="addableBlocks.length" menuClass="'o_xtd_dashboard_add_menu'">
+                                    <button type="button" class="btn btn-light rounded-pill px-4 py-2" data-add-block="1">
+                                        <i class="fa fa-plus me-1" aria-hidden="true"/> Añadir bloque
+                                    </button>
+                                    <t t-set-slot="content">
+                                        <t t-foreach="addableBlocks" t-as="block" t-key="block.key">
+                                            <DropdownItem onSelected="() => this.addBlock(block)" attrs="{'data-block': block.key}">
+                                                <t t-esc="block.name"/>
+                                            </DropdownItem>
+                                        </t>
+                                    </t>
+                                </Dropdown>
+                                <button class="btn btn-light rounded-pill px-4 py-2" t-on-click="cancelLayoutEdition">Cancelar</button>
+                                <button class="btn btn-primary rounded-pill px-4 py-2 shadow-sm" t-on-click="saveLayoutEdition">Guardar dashboard</button>
+                            </t>
+                            <button t-else="" class="btn btn-primary rounded-pill px-4 py-2 shadow-sm" t-on-click="startLayoutEdition">Editar dashboard</button>
+                        </div>
+                        <Dropdown t-elif="state.summary.can_create.orders or state.summary.can_create.invoiced">
+                            <button type="button" class="btn btn-primary rounded-pill px-4 py-2 shadow-sm">Acciones rápidas</button>
+                            <t t-set-slot="content">
+                                <DropdownItem t-if="state.summary.can_create.orders" onSelected.bind="newOrder">Nuevo pedido</DropdownItem>
+                                <DropdownItem t-if="state.summary.can_create.invoiced" onSelected.bind="newInvoice">Nueva factura</DropdownItem>
+                            </t>
+                        </Dropdown>
+                    </div>
+
+                    <div t-if="state.loading" class="row g-4 mb-5">
+                        <div t-foreach="4" t-as="i" t-key="i" class="col-12 col-md-6 col-xl-3">
+                            <div class="card border-0 shadow-sm rounded-dashboard p-4">
+                                <div class="xtd-skeleton xtd-skeleton--icon mb-4"/>
+                                <div class="xtd-skeleton xtd-skeleton--text w-50 mb-2"/>
+                                <div class="xtd-skeleton xtd-skeleton--text w-75"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div t-elif="state.error" class="alert alert-warning" role="alert">
+                        No se ha podido cargar el dashboard. Recarga la página.
+                    </div>
+                    <div t-else="" t-ref="blocks" class="row g-4 mb-5"
+                         t-on-dragover="onBlocksDragOver"
+                         t-on-drop="onBlocksDrop"
+                         t-on-dragend="onBlockDragEnd">
+                        <t t-foreach="dashboardBlocks" t-as="block" t-key="block.key">
+                            <div t-att-class="getBlockClass(block)" t-att-data-block-key="block.key">
+                                <div t-if="editingLayout" class="xtd-dashboard-block-controls"
+                                     draggable="true" title="Arrastra para reordenar"
+                                     t-on-dragstart="(ev) => this.onBlockDragStart(ev, block)">
+                                    <span class="xtd-dashboard-block-controls__handle"><i class="fa fa-arrows" aria-hidden="true"/></span>
+                                    <span class="xtd-dashboard-block-controls__name" t-esc="block.name"/>
+                                    <div class="xtd-dashboard-block-controls__actions">
+                                        <button type="button" class="btn btn-light btn-sm" title="Más estrecho"
+                                                t-att-disabled="block.size === 'small'"
+                                                t-on-click.stop.prevent="() => this.resizeDashboardBlock(block, -1)">
+                                            <i class="fa fa-compress" aria-hidden="true"/>
+                                        </button>
+                                        <button type="button" class="btn btn-light btn-sm" title="Más ancho"
+                                                t-att-disabled="block.size === 'full'"
+                                                t-on-click.stop.prevent="() => this.resizeDashboardBlock(block, 1)">
+                                            <i class="fa fa-expand" aria-hidden="true"/>
+                                        </button>
+                                        <button type="button" class="btn btn-light btn-sm"
+                                                t-att-title="getBlockVisibilityTitle(block)"
+                                                t-on-click.stop.prevent="() => this.toggleBlockHidden(block)">
+                                            <i t-att-class="'fa ' + (block.config?.hidden ? 'fa-eye-slash' : 'fa-eye')" aria-hidden="true"/>
+                                        </button>
+                                        <button type="button" class="btn btn-light btn-sm" title="Quitar bloque"
+                                                t-on-click.stop.prevent="() => this.removeBlock(block)">
+                                            <i class="fa fa-times" aria-hidden="true"/>
+                                        </button>
+                                    </div>
+                                </div>
+                                <t t-component="getBlockComponent(block)" block="block" data="state"/>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
