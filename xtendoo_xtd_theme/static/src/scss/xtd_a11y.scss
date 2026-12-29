@@ -1,0 +1,18 @@
+// Accesibilidad (WCAG 2.1 AA).
+
+// 2.4.7: el foco con teclado siempre se ve. Varios componentes quitan el
+// contorno o la sombra; :focus-visible no se activa al hacer clic.
+// El buscador y los campos del login quedan fuera: su contenedor ya se
+// resalta y saldría un doble borde.
+.o_web_client,
+.pos {
+    :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible:not(.o_searchview_input) {
+        outline: 2px solid var(--xtd-orange, #f45700);
+        outline-offset: -2px;
+    }
+}
+
+.xtd_login_body :is(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--xtd-orange, #f45700);
+    outline-offset: -2px;
+}

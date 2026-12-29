@@ -12,8 +12,15 @@ import {
     WarningDialog,
 } from "@web/core/errors/error_dialogs";
 import "@web/core/browser/title_service";
+import { user } from "@web/core/user";
 
 const XTD_NAME = "Xtd";
+
+// Los lectores de pantalla pronuncian según <html lang>; si llega vacío se
+// rellena con el idioma del usuario.
+if (!document.documentElement.lang && user.lang) {
+    document.documentElement.lang = user.lang.replace("_", "-");
+}
 
 Dialog.defaultProps.title = XTD_NAME;
 ErrorDialog.title = _t("Xtd Error");

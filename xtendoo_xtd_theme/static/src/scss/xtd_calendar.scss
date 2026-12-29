@@ -46,7 +46,7 @@
         .o_current_week {
             background: rgba(244, 87, 0, 0.1) !important;
             border-radius: 999px !important;
-            color: var(--xtd-orange, #f45700);
+            color: var(--xtd-orange-text, #b84000);
             font-weight: 600;
             padding: 0.2rem 0.6rem !important;
         }
@@ -61,7 +61,8 @@
 .o_calendar_renderer {
     --o-cw-border-color: var(--xtd-line, #dedbd6);
     // El "hoy" y la línea de la hora actual usan el naranja de marca.
-    --xtd-cal-accent: var(--xtd-orange, #f45700);
+    // Naranja oscurecido: sobre blanco (o con blanco encima) llega a 4,5:1.
+    --xtd-cal-accent: var(--xtd-orange-text, #b84000);
 
     .o_calendar_widget {
         --fc-border-color: var(--xtd-line, #dedbd6);

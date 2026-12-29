@@ -10,8 +10,9 @@
                 <button type="button"
                         class="xtd-sidebar-arrow"
                         t-att-title="xtdSidebarToggleTitle"
+                        t-att-aria-label="xtdSidebarToggleTitle"
                         t-on-click.stop.prevent="toggleXtdSidebarOff">
-                    <i t-att-class="'fa ' + (isXtdSidebarOff ? 'fa-chevron-right' : 'fa-chevron-left')"/>
+                    <i aria-hidden="true" t-att-class="'fa ' + (isXtdSidebarOff ? 'fa-chevron-right' : 'fa-chevron-left')"/>
                 </button>
             </t>
         </xpath>
@@ -35,11 +36,12 @@
         <xpath expr="//div[hasclass('o_menu_systray')]" position="before">
             <div t-if="showXtdNavbarSearch" class="o_xtd_navbar_search flex-grow-1 d-flex justify-content-center px-3">
                 <div class="o_xtd_navbar_search__box">
-                    <i class="fa fa-search"/>
+                    <i class="fa fa-search" aria-hidden="true"/>
                     <input type="search"
                            t-ref="xtdNavbarSearch"
                            autocomplete="off"
                            placeholder="Buscar menús..."
+                           aria-label="Buscar menús"
                            class="form-control"
                            t-on-input="onXtdNavbarSearchInput"
                            t-on-click="onXtdNavbarSearchClick"/>
@@ -68,7 +70,7 @@
                                class="nav-link d-flex align-items-center gap-3 py-3 text-dark rounded-dashboard border-0"
                                t-att-class="{'active': menuService.getCurrentApp() === app, 'xtd-sidebar-app-hidden': isXtdSidebarAppHidden(app)}"
                                t-on-click="() => { this.onNavBarDropdownItemSelection(app); this._closeAppMenuSidebar(); }">
-                                <img t-if="app.webIconData" t-att-src="app.webIconData" style="width: 24px; height: 24px;"/>
+                                <img t-if="app.webIconData" t-att-src="app.webIconData" alt="" style="width: 24px; height: 24px;"/>
                                 <span class="fw-bold" t-out="app.name"/>
                                 <span t-if="xtdSidebarState.isReordering" class="xtd-sidebar-reorder ms-auto">
                                     <button type="button"

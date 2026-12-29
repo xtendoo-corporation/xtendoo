@@ -101,13 +101,6 @@ export class KpiCard extends Component {
         );
     }
 
-    onKeydown(ev) {
-        if (ev.target === ev.currentTarget && ["Enter", " "].includes(ev.key)) {
-            ev.preventDefault();
-            this.open();
-        }
-    }
-
     create() {
         const { model, action, context } = this.spec;
         this.action.doAction(

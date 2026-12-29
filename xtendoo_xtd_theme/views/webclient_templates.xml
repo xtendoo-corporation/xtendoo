@@ -19,7 +19,8 @@
                 <t t-set="body_classname" t-value="'xtd_login_body'"/>
                 <t t-set="no_header" t-value="True"/>
                 <t t-set="no_footer" t-value="True"/>
-                <div class="xtd-login-wrapper">
+                <!-- #wrap: destino del enlace "Ir al contenido" -->
+                <div class="xtd-login-wrapper" id="wrap">
                     <div class="xtd-login-card">
                         <div class="xtd-dots"/>
                         <div class="xtd-card-content">
@@ -49,7 +50,7 @@
         <!-- Títulos Bienvenido -->
         <xpath expr="//div[hasclass('oe_structure')][1]" position="after">
             <div class="xtd-login-heading text-center mb-4 position-relative">
-                <h2>Bienvenido</h2>
+                <h1 class="h2">Bienvenido</h1>
                 <p class="subtitle mb-2">Inicia sesión para continuar</p>
                 <!-- Punto de anclaje para el botón de elegir usuario -->
                 <div class="o_xtd_user_switch_btn_container"/>
@@ -62,7 +63,7 @@
             <div class="mb-4 field-login">
                 <label for="login" class="form-label">Usuario</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fa fa-user-o"/></span>
+                    <span class="input-group-text"><i class="fa fa-user-o" aria-hidden="true"/></span>
                     <input type="text" placeholder="Introduce tu usuario" name="login" t-att-value="login" id="login" class="form-control" required="required" autocapitalize="off" autocomplete="username"/>
                 </div>
             </div>
@@ -73,9 +74,9 @@
             <div class="mb-3 field-password o_caps_lock_warning">
                 <label for="password" class="form-label">Contraseña</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fa fa-lock"/></span>
+                    <span class="input-group-text"><i class="fa fa-lock" aria-hidden="true"/></span>
                     <input type="password" placeholder="Introduce tu contraseña" name="password" id="password" class="form-control" required="required" autocomplete="current-password" t-att-autofocus="'autofocus' if login else None" maxlength="4096"/>
-                    <span class="password-toggle o_show_password"><i class="fa fa-eye-slash"/></span>
+                    <button type="button" class="password-toggle o_show_password" aria-label="Mostrar u ocultar la contraseña"><i class="fa fa-eye-slash" aria-hidden="true"/></button>
                 </div>
             </div>
         </xpath>
@@ -110,9 +111,9 @@
             <div class="mb-4 field-password">
                 <label for="password" class="form-label">Contraseña</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fa fa-lock"/></span>
+                    <span class="input-group-text"><i class="fa fa-lock" aria-hidden="true"/></span>
                     <input type="password" placeholder="Crea una contraseña" name="password" id="password" class="form-control" required="required" autocomplete="new-password"/>
-                    <span class="password-toggle o_show_password text-muted"><i class="fa fa-eye-slash"/></span>
+                    <button type="button" class="password-toggle o_show_password text-muted" aria-label="Mostrar u ocultar la contraseña"><i class="fa fa-eye-slash" aria-hidden="true"/></button>
                 </div>
             </div>
         </xpath>
@@ -120,9 +121,9 @@
             <div class="mb-4 field-confirm_password">
                 <label for="confirm_password" class="form-label">Confirmar contraseña</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fa fa-lock"/></span>
+                    <span class="input-group-text"><i class="fa fa-lock" aria-hidden="true"/></span>
                     <input type="password" placeholder="Confirma tu contraseña" name="confirm_password" id="confirm_password" class="form-control" required="required" autocomplete="new-password"/>
-                    <span class="password-toggle o_show_password text-muted"><i class="fa fa-eye-slash"/></span>
+                    <button type="button" class="password-toggle o_show_password text-muted" aria-label="Mostrar u ocultar la contraseña"><i class="fa fa-eye-slash" aria-hidden="true"/></button>
                 </div>
             </div>
         </xpath>
@@ -131,15 +132,15 @@
     <template id="auth_signup_signup_xtd" inherit_id="auth_signup.signup" name="Xtd Auth Signup">
         <xpath expr="//div[hasclass('oe_structure')][1]" position="after">
             <div class="text-start mb-4">
-                <a t-attf-href="/web/login?{{ keep_query() }}" class="mb-3 d-inline-block text-muted"><i class="fa fa-arrow-left fa-lg"/></a>
-                <h2>Crear cuenta</h2>
+                <a t-attf-href="/web/login?{{ keep_query() }}" class="mb-3 d-inline-block text-muted" aria-label="Volver a iniciar sesión" title="Volver a iniciar sesión"><i class="fa fa-arrow-left fa-lg" aria-hidden="true"/></a>
+                <h1 class="h2">Crear cuenta</h1>
             </div>
         </xpath>
         <xpath expr="//div[hasclass('field-name')]" position="replace">
             <div class="mb-4 field-name">
                 <label for="name" class="form-label">Nombre y apellidos</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fa fa-user-o"/></span>
+                    <span class="input-group-text"><i class="fa fa-user-o" aria-hidden="true"/></span>
                     <input type="text" placeholder="Tu nombre y apellidos" name="name" t-att-value="name" id="name" class="form-control" autofocus="autofocus" required="required"/>
                 </div>
             </div>
@@ -148,7 +149,7 @@
             <div class="mb-4 field-login">
                 <label for="login" class="form-label">Usuario / Correo electrónico</label>
                 <div class="input-group">
-                    <span class="input-group-text"><i class="fa fa-envelope-o"/></span>
+                    <span class="input-group-text"><i class="fa fa-envelope-o" aria-hidden="true"/></span>
                     <input type="text" placeholder="tu@email.com" name="login" t-att-value="login" id="login" class="form-control" required="required" autocapitalize="off"/>
                 </div>
             </div>
@@ -162,6 +163,12 @@
                     ¿Ya tienes una cuenta? <a t-attf-href="/web/login?{{ keep_query() }}">Inicia sesión</a>
                 </div>
             </div>
+        </xpath>
+    </template>
+    <!-- WCAG 1.4.4: sin user-scalable=no se puede ampliar en el móvil -->
+    <template id="webclient_bootstrap_xtd_viewport" inherit_id="web.webclient_bootstrap" name="Xtd Webclient Bootstrap Viewport">
+        <xpath expr="//meta[@name='viewport']" position="attributes">
+            <attribute name="content">width=device-width, initial-scale=1</attribute>
         </xpath>
     </template>
     <!-- Meta theme color -->

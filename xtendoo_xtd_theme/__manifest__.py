@@ -30,6 +30,7 @@
             "xtendoo_xtd_theme/static/src/scss/xtd_modal.scss",
             "xtendoo_xtd_theme/static/src/scss/xtd_command_palette.scss",
             "xtendoo_xtd_theme/static/src/scss/xtd_control_panel.scss",
+            "xtendoo_xtd_theme/static/src/scss/xtd_a11y.scss",
             "xtendoo_xtd_theme/static/src/js/xtd_dashboard_graph.esm.js",
             "xtendoo_xtd_theme/static/src/scss/xtd_calendar.scss",
             "xtendoo_xtd_theme/static/src/js/xtd_calendar.esm.js",
@@ -43,6 +44,7 @@
         "web.assets_frontend": [
             "xtendoo_xtd_theme/static/src/scss/variables/xtd_palette.scss",
             "xtendoo_xtd_theme/static/src/scss/xtd_login.scss",
+            "xtendoo_xtd_theme/static/src/scss/xtd_a11y.scss",
             "xtendoo_xtd_theme/static/src/xml/user_switch.xml",
         ],
         # Capa de variables oscuras: se inyecta delante de las variables del
@@ -66,6 +68,7 @@
         "web.assets_web_dark": [
             ("include", "xtendoo_xtd_theme.assets_dark_variables"),
             "xtendoo_xtd_theme/static/src/scss/xtd_theme.dark.scss",
+            "xtendoo_xtd_theme/static/src/scss/xtd_a11y.dark.scss",
             "xtendoo_xtd_theme/static/src/scss/xtd_menu.dark.scss",
             "xtendoo_xtd_theme/static/src/scss/xtd_calendar.dark.scss",
             "xtendoo_xtd_theme/static/src/scss/xtd_surfaces.dark.scss",
@@ -73,6 +76,7 @@
         ],
         "point_of_sale._assets_pos": [
             "xtendoo_xtd_theme/static/src/scss/xtd_pos.scss",
+            "xtendoo_xtd_theme/static/src/scss/xtd_a11y.scss",
         ],
         # TPV en oscuro: mismas variables que el backend más los ajustes del TPV.
         "point_of_sale.assets_prod_dark": [

@@ -1,0 +1,11 @@
+// Contraste en oscuro (WCAG 1.4.3).
+// En oscuro el naranja claro ya contrasta con el fondo...
+:root {
+    --xtd-orange-text: var(--xtd-orange, #ff7a3d);
+}
+
+// ...pero con blanco encima no: el número del día de hoy va en tinta oscura.
+.o_web_client .o_calendar_container .fc-day-today .o_cw_day_number,
+.o_web_client .o_calendar_container .fc-day-today .fc-daygrid-day-number {
+    color: var(--xtd-chrome, #151412);
+}

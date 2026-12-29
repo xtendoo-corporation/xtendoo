@@ -16,7 +16,7 @@ class TestXtdDashboardAssets(TransactionCase):
     def test_only_overdue_activities_are_red(self):
         css = self._css("web.assets_web")
 
-        self.assertRegex(css, r"\.xtd-due--overdue\s*\{[^}]*#dc3545")
+        self.assertRegex(css, r"\.xtd-due--overdue\s*\{[^}]*#b02a37")
         self.assertRegex(css, r"\.xtd-due--planned\s*\{[^}]*--xtdd-muted")
 
     def test_dark_bundle_redefines_dashboard_colours(self):

@@ -5,7 +5,7 @@
     --xtdd-surface-soft: var(--xtd-surface-soft, #fbfbfc);
     --xtdd-ink: var(--xtd-ink, #151515);
     --xtdd-ink-soft: var(--xtd-ink-soft, #495057);
-    --xtdd-muted: var(--xtd-muted, #8b8790);
+    --xtdd-muted: var(--xtd-muted, #6b6771);
     --xtdd-line: var(--xtd-line, #e6e9ee);
     --xtdd-canvas: var(--xtd-deep, #f8f9fa);
     --xtdd-series-secondary: var(--xtd-series-secondary, rgba(244, 87, 0, 0.28));
@@ -238,12 +238,12 @@
 
     .xtd-due--overdue {
         background: rgba(220, 53, 69, 0.1);
-        color: #dc3545;
+        color: #b02a37;
     }
 
     .xtd-due--today {
         background: rgba(245, 159, 0, 0.14);
-        color: #b06a00;
+        color: #8a5300;
     }
 
     .xtd-due--planned {
@@ -251,7 +251,21 @@
         color: var(--xtdd-muted);
     }
 
-    .kpi-card:focus-visible {
+    // Sustituye a .text-muted de Bootstrap, que no llega a 4,5:1.
+    .xtdd-muted {
+        color: var(--xtdd-muted);
+    }
+
+    .kpi-card__open {
+        background: none;
+        border: 0;
+        color: inherit;
+        min-width: 0;
+        padding: 0;
+        text-align: left;
+    }
+
+    .kpi-card:focus-within {
         outline: 2px solid var(--xtdd-accent);
         outline-offset: 2px;
     }

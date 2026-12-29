@@ -314,7 +314,10 @@ body.xtd-sidebar-hidden .xtd-sidebar-panel:has(.xtd-sidebar-settings--active) {
 body.xtd-no-sidebar {
     .xtd-sidebar-panel {
         transform: translateX(-100%) !important;
-        transition: width 0.3s ease, transform 0.3s ease !important;
+        // Oculta también para el teclado y los lectores de pantalla (al
+        // terminar la animación).
+        visibility: hidden;
+        transition: width 0.3s ease, transform 0.3s ease, visibility 0s 0.3s !important;
     }
 
     .o_action_manager {
