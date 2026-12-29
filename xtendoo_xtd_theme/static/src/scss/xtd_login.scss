@@ -204,7 +204,7 @@ body.xtd_login_body .xtd-login-card {
         border: 0 !important;
         border-radius: 20px;
         box-shadow: 0 15px 35px rgba($xtd-orange, 0.25);
-        color: #fff !important;
+        color: #fff;
         font-size: 19px;
         font-weight: 800;
         min-height: 60px;
@@ -414,11 +414,11 @@ body.xtd_login_body .xtd-login-card {
 
         .o_login_auth,
         .o_login_auth .list-group {
-            margin-top: 4px !important;
+            margin-top: 4px;
 
             em {
                 margin: 0 !important;
-                padding: 0 !important;
+                padding: 0;
             }
 
             .list-group-item,

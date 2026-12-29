@@ -10,6 +10,9 @@ from odoo.tests import new_test_user, tagged
 from odoo.tests.common import TransactionCase
 
 
+# Las consultas de la biblioteca usan campos de módulos que no son dependencia
+# (stock...): necesitan el registro completo.
+@tagged("post_install", "-at_install")
 class TestXtdDashboard(TransactionCase):
     @classmethod
     def setUpClass(cls):

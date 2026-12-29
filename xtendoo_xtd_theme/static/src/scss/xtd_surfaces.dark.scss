@@ -69,7 +69,7 @@
 }
 
 .o-mail-DiscussContent-core {
-    background: var(--xtd-deep) !important;
+    background: var(--xtd-deep);
 }
 
 // ---------- Casillas marcadas: naranja con la marca blanca visible ----------
@@ -80,8 +80,8 @@
 
 // ---------- Minicalendario: día seleccionado ----------
 .o_datetime_picker .o_date_item_cell.o_selected {
-    background: rgba(255, 109, 45, 0.28) !important;
-    color: var(--xtd-ink) !important;
+    background: rgba(255, 109, 45, 0.28);
+    color: var(--xtd-ink);
 }
 
 
@@ -103,7 +103,7 @@
 // ---------- Contadores de la barra superior ----------
 // Texto oscuro sobre el verde: el claro no llegaba a contraste suficiente.
 .o_main_navbar .o_menu_systray .badge {
-    color: #10140f !important;
+    color: #10140f;
     font-weight: 600;
 }
 

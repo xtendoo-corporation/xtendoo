@@ -65,7 +65,7 @@ body {
     &.active {
         background: #ff9560 !important;
         border-color: #ff9560 !important;
-        color: var(--xtd-deep) !important;
+        color: var(--xtd-deep);
     }
 
     &:disabled,
@@ -81,27 +81,27 @@ body {
 .o_search_panel,
 .o_form_view .o_form_sheet_bg,
 .o_database_list {
-    background: var(--xtd-deep) !important;
-    color: var(--xtd-ink) !important;
-    border-color: var(--xtd-line) !important;
+    background: var(--xtd-deep);
+    color: var(--xtd-ink);
+    border-color: var(--xtd-line);
 }
 
 .o_main_navbar {
     background: var(--xtd-chrome) !important;
-    color: var(--xtd-ink) !important;
-    border-color: var(--xtd-line) !important;
+    color: var(--xtd-ink);
+    border-color: var(--xtd-line);
 }
 
 .card {
-    background: var(--xtd-surface) !important;
-    color: var(--xtd-ink) !important;
+    background: var(--xtd-surface);
+    color: var(--xtd-ink);
     border-color: var(--xtd-line) !important;
 }
 
 // Diálogos: una sola superficie elevada (cabecera, cuerpo y pie iguales).
 .modal-content {
-    background: var(--xtd-raised) !important;
-    color: var(--xtd-ink) !important;
+    background: var(--xtd-raised);
+    color: var(--xtd-ink);
     border: 1px solid var(--xtd-line-strong) !important;
 
     .modal-header,
@@ -112,20 +112,20 @@ body {
     .o_form_view .o_form_sheet,
     .o_form_view.o_form_nosheet,
     .o_form_view .o_form_nosheet {
-        background: transparent !important;
-        border-color: var(--xtd-line) !important;
+        background: transparent;
+        border-color: var(--xtd-line);
         box-shadow: none !important;
     }
 }
 
 .o_control_panel {
-    border-bottom: 1px solid var(--xtd-line) !important;
+    border-bottom: 1px solid var(--xtd-line);
 
     .o_control_panel_main,
     .o_control_panel_navigation,
     .o_cp_buttons,
     .o_cp_pager {
-        background: transparent !important;
+        background: transparent;
     }
 }
 
@@ -180,34 +180,34 @@ body {
     .o_form_sheet_bg,
     &.o_form_nosheet,
     .o_form_nosheet {
-        background: var(--xtd-deep) !important;
-        color: var(--xtd-ink) !important;
+        background: var(--xtd-deep);
+        color: var(--xtd-ink);
     }
 
     .o_field_x2many .o_kanban_renderer .o-kanban-button-new,
     .o_field_widget .o_kanban_renderer .o-kanban-button-new {
         align-self: stretch !important;
-        background: var(--xtd-surface-soft) !important;
+        background: var(--xtd-surface-soft);
         border: 1px solid var(--xtd-line-strong) !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
+        border-radius: 0;
+        box-shadow: none;
         color: var(--xtd-link) !important;
-        display: flex !important;
-        flex: 0 0 auto !important;
+        display: flex;
+        flex: 0 0 auto;
         font-size: 1rem !important;
         font-weight: 500 !important;
-        justify-content: center !important;
+        justify-content: center;
         line-height: 1.3 !important;
-        max-width: none !important;
+        max-width: none;
         min-height: 4.5rem !important;
         min-width: 0 !important;
         padding: 1rem 1.5rem !important;
-        width: 100% !important;
+        width: 100%;
 
         &:hover,
         &:focus,
         &:active {
-            background: var(--xtd-surface) !important;
+            background: var(--xtd-surface);
             border-color: var(--xtd-line-strong) !important;
             color: var(--xtd-ink) !important;
         }
@@ -221,10 +221,10 @@ body {
 
     .o_field_widget .o_kanban_view.o_field_x2many_kanban .o_kanban_renderer.o_kanban_ungrouped .o_kanban_record {
         background: transparent !important;
-        border-radius: 0 !important;
+        border-radius: 0;
         flex: 0 0 24rem !important;
         max-width: 24rem !important;
-        width: 24rem !important;
+        width: 24rem;
     }
 
     .o_field_widget .o_kanban_view.o_field_x2many_kanban .o_kanban_renderer.o_kanban_ungrouped .o_kanban_record.flex-row:not(.o-kanban-button-new) {
@@ -265,27 +265,27 @@ body {
     }
 
     .o_form_sheet {
-        background: var(--xtd-surface) !important;
-        border-color: var(--xtd-line) !important;
-        color: var(--xtd-ink) !important;
-        box-shadow: var(--xtd-shadow-sm) !important;
+        background: var(--xtd-surface);
+        border-color: var(--xtd-line);
+        color: var(--xtd-ink);
+        box-shadow: var(--xtd-shadow-sm);
     }
 
     .o_form_statusbar {
-        background: var(--xtd-deep) !important;
-        border-bottom: 1px solid var(--xtd-line-strong) !important;
-        box-shadow: none !important;
+        background: var(--xtd-deep);
+        border-bottom: 1px solid var(--xtd-line-strong);
+        box-shadow: none;
     }
 
     .o_field_statusbar > .o_statusbar_status {
-        --o-statusbar-border: var(--xtd-line-strong) !important;
-        --o-statusbar-background-active: var(--xtd-surface) !important;
-        --o-statusbar-border-active: var(--xtd-line-strong) !important;
-        --o-statusbar-background-hover: var(--xtd-surface-hover) !important;
+        --o-statusbar-border: var(--xtd-line-strong);
+        --o-statusbar-background-active: var(--xtd-surface);
+        --o-statusbar-border-active: var(--xtd-line-strong);
+        --o-statusbar-background-hover: var(--xtd-surface-hover);
     }
 
     .o_field_statusbar > .o_statusbar_status > .o_arrow_button:not(.d-none) {
-        background: var(--xtd-surface-soft) !important;
+        background: var(--xtd-surface-soft);
         color: var(--xtd-ink-soft) !important;
 
         &.o_arrow_button_current:disabled,
@@ -309,13 +309,13 @@ body {
     .o_field_widget input,
     .o_field_widget textarea,
     .o_field_widget select {
-        color: var(--xtd-ink) !important;
+        color: var(--xtd-ink);
     }
 
     .o_field_widget .o_input::placeholder,
     .o_field_widget input::placeholder,
     .o_field_widget textarea::placeholder {
-        color: var(--xtd-muted) !important;
+        color: var(--xtd-muted);
     }
 
     a:not(.btn):not(.dropdown-item):not(.o-dropdown-item):not(.nav-link) {
@@ -339,18 +339,18 @@ body {
     }
 
     .o_notebook {
-        --Notebook__link-border-color--active: var(--xtd-line-strong) !important;
-        --Notebook__link-border-color--hover: var(--xtd-line-strong) !important;
-        --Notebook__link-border-top-color--active: var(--o-brand-primary) !important;
+        --Notebook__link-border-color--active: var(--xtd-line-strong);
+        --Notebook__link-border-color--hover: var(--xtd-line-strong);
+        --Notebook__link-border-top-color--active: var(--o-brand-primary);
 
         .nav {
-            background: transparent !important;
-            border-bottom: 1px solid var(--xtd-line-strong) !important;
+            background: transparent;
+            border-bottom: 1px solid var(--xtd-line-strong);
         }
 
         .nav-link {
-            background: transparent !important;
-            border-color: transparent !important;
+            background: transparent;
+            border-color: transparent;
             color: var(--xtd-ink) !important;
 
             &:hover,
@@ -362,7 +362,7 @@ body {
             &.active {
                 background: var(--xtd-surface) !important;
                 border-color: var(--xtd-line-strong) var(--xtd-line-strong) var(--xtd-surface) !important;
-                box-shadow: inset 0 2px 0 rgba(255, 169, 135, 0.9) !important;
+                box-shadow: inset 0 2px 0 rgba(255, 169, 135, 0.9);
                 color: var(--xtd-burgundy) !important;
             }
         }
@@ -370,15 +370,15 @@ body {
 
     .o-mail-Form-chatter,
     .o-mail-Chatter {
-        background: var(--xtd-surface) !important;
+        background: var(--xtd-surface);
         border-top: 1px solid var(--xtd-line-strong) !important;
         color: var(--xtd-ink) !important;
     }
 
     .o-mail-Chatter-top {
-        background: var(--xtd-surface) !important;
+        background: var(--xtd-surface);
         border-bottom: 1px solid var(--xtd-line-strong) !important;
-        box-shadow: none !important;
+        box-shadow: none;
 
         &.shadow-sm {
             background-image: linear-gradient(90deg, transparent, rgba(29, 29, 32, 0.96), transparent) !important;
@@ -388,22 +388,22 @@ body {
     .o-mail-Chatter-topbar,
     .o-mail-Chatter-content,
     .o-mail-Thread {
-        background: inherit !important;
+        background: inherit;
         color: var(--xtd-ink) !important;
     }
 
     .o-mail-Chatter-sendMessage,
     .o-mail-Chatter-logNote,
     .o-mail-Chatter-activity {
-        background: var(--xtd-surface-soft) !important;
-        border-color: var(--xtd-line-strong) !important;
-        color: var(--xtd-ink) !important;
+        background: var(--xtd-surface-soft);
+        border-color: var(--xtd-line-strong);
+        color: var(--xtd-ink);
 
         &:hover,
         &:focus,
         &.active {
             background: var(--xtd-surface-hover) !important;
-            border-color: var(--xtd-line-strong) !important;
+            border-color: var(--xtd-line-strong);
             color: #ffffff !important;
         }
     }
@@ -424,7 +424,7 @@ body {
         &:hover,
         &:focus,
         &.active {
-            background: transparent !important;
+            background: transparent;
             color: #ffffff !important;
         }
     }
@@ -439,8 +439,8 @@ body {
     .o-mail-Message-contentContainer,
     .o-mail-Message-content,
     .o-mail-Message-textContent {
-        background: transparent !important;
-        color: var(--xtd-ink) !important;
+        background: transparent;
+        color: var(--xtd-ink);
     }
 
     .o-mail-Message.o-card {
@@ -453,8 +453,8 @@ body {
     .o-mail-Message-date,
     .o-mail-Message-trackingOld,
     .o-mail-Message-trackingField {
-        color: var(--xtd-muted) !important;
-        opacity: 1 !important;
+        color: var(--xtd-muted);
+        opacity: 1;
     }
 
     .o-mail-Message-trackingSeparator,
@@ -486,8 +486,8 @@ body {
     .o-mail-Chatter hr,
     .o-mail-Chatter .dropdown-divider,
     .o-mail-Chatter separator {
-        border-color: var(--xtd-line-strong) !important;
-        color: var(--xtd-muted) !important;
+        border-color: var(--xtd-line-strong);
+        color: var(--xtd-muted);
     }
 
     .o-mail-Form-chatter .btn-link,
@@ -511,40 +511,40 @@ body {
 }
 
 .modal-content {
-    box-shadow: var(--xtd-shadow-lg) !important;
+    box-shadow: var(--xtd-shadow-lg);
 }
 
 .o_list_renderer {
-    background: transparent !important;
-    border: 0 !important;
-    border-radius: 0 !important;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
     box-shadow: none !important;
 }
 
 .o_list_renderer .table-responsive,
 .o_list_renderer .o_list_table.table {
-    background: var(--xtd-surface) !important;
+    background: var(--xtd-surface);
 }
 
 .o_list_renderer .o_list_table {
-    background: var(--xtd-surface) !important;
-    color: var(--xtd-ink) !important;
+    background: var(--xtd-surface);
+    color: var(--xtd-ink);
     border-collapse: separate;
     border-spacing: 0;
 
     thead {
-        background: var(--xtd-surface-soft) !important;
+        background: var(--xtd-surface-soft);
 
         th {
             background: var(--xtd-surface-soft) !important;
-            color: var(--xtd-ink-soft) !important;
-            border-bottom: 1px solid var(--xtd-line) !important;
-            box-shadow: none !important;
+            color: var(--xtd-ink-soft);
+            border-bottom: 1px solid var(--xtd-line);
+            box-shadow: none;
 
             &:hover,
             &:focus-within,
             &.table-active {
-                background: var(--xtd-surface-soft) !important;
+                background: var(--xtd-surface-soft);
                 color: #ffffff !important;
             }
         }
@@ -554,8 +554,8 @@ body {
             .o_optional_columns_dropdown_toggle,
             button,
             .btn {
-                background: transparent !important;
-                color: var(--xtd-ink) !important;
+                background: transparent;
+                color: var(--xtd-ink);
             }
 
             &:hover,
@@ -572,7 +572,7 @@ body {
 
     tbody {
         tr {
-            background: var(--xtd-surface) !important;
+            background: var(--xtd-surface);
 
             &:hover,
             &:focus-within {
@@ -585,16 +585,16 @@ body {
         }
 
         td {
-            background: transparent !important;
+            background: transparent;
             color: var(--xtd-ink) !important;
             border-color: var(--xtd-line) !important;
 
             a:not(.btn) {
-                color: inherit !important;
+                color: inherit;
 
                 &:hover,
                 &:focus {
-                    color: #ffffff !important;
+                    color: #ffffff;
                 }
             }
         }
@@ -606,10 +606,10 @@ body {
 
     > tr > td,
     > tr > th {
-        background: var(--xtd-surface-soft) !important;
-        color: var(--xtd-ink) !important;
+        background: var(--xtd-surface-soft);
+        color: var(--xtd-ink);
         border-top: 1px solid var(--xtd-line) !important;
-        box-shadow: none !important;
+        box-shadow: none;
     }
 }
 
@@ -622,7 +622,7 @@ body {
     &:hover,
     &:focus,
     &.show {
-        background: var(--xtd-surface-soft) !important;
+        background: var(--xtd-surface-soft);
         color: #ffffff !important;
     }
 }
@@ -634,7 +634,7 @@ body {
 .o_form_view .o_field_x2many .o_list_table thead .btn,
 .o_form_view .o_field_x2many .o_list_table thead .dropdown-toggle {
     color: #ffffff !important;
-    font-weight: 600 !important;
+    font-weight: 600;
 }
 
 .o_list_renderer .o_optional_columns_dropdown_toggle,
@@ -642,7 +642,7 @@ body {
 .o_list_renderer .o_list_number,
 .o_list_renderer .text-muted,
 .o_list_renderer .text-body-secondary {
-    color: var(--xtd-ink-soft) !important;
+    color: var(--xtd-ink-soft);
 }
 
 .o_list_renderer .o_list_table tbody .text-danger {
@@ -688,22 +688,22 @@ body {
     &:focus,
     &.active {
         background: var(--xtd-surface-hover) !important;
-        border-color: var(--xtd-line-strong) !important;
+        border-color: var(--xtd-line-strong);
         color: #ffffff !important;
     }
 }
 
 .o_searchview {
-    background: var(--xtd-surface-soft) !important;
-    border: 1px solid var(--xtd-line-strong) !important;
-    box-shadow: none !important;
+    background: var(--xtd-surface-soft);
+    border: 1px solid var(--xtd-line-strong);
+    box-shadow: none;
 
     .o_searchview_input {
-        background: transparent !important;
-        color: var(--xtd-ink) !important;
+        background: transparent;
+        color: var(--xtd-ink);
 
         &::placeholder {
-            color: var(--xtd-muted) !important;
+            color: var(--xtd-muted);
         }
     }
 
@@ -717,7 +717,7 @@ body {
     .o_searchview_icon,
     .o_searchview_more,
     .o_searchview_dropdown_toggler {
-        color: var(--xtd-ink) !important;
+        color: var(--xtd-ink);
     }
 }
 
@@ -727,17 +727,17 @@ body {
     background: var(--xtd-raised) !important;
     border-color: var(--xtd-line-strong) !important;
     box-shadow: var(--xtd-shadow-md) !important;
-    color: var(--xtd-ink) !important;
+    color: var(--xtd-ink);
 }
 
 .o_kanban_renderer {
-    --Kanban-background: var(--xtd-deep) !important;
-    --KanbanGroup-background: var(--xtd-deep) !important;
-    --KanbanGroup-grouped-bg: var(--xtd-deep) !important;
-    --KanbanColumn__highlight-background: rgba(255, 122, 61, 0.12) !important;
-    --KanbanColumn__highlight-border: rgba(255, 122, 61, 0.35) !important;
-    --KanbanColumn__highlight-selected: var(--xtd-selected) !important;
-    background: var(--xtd-deep) !important;
+    --Kanban-background: var(--xtd-deep);
+    --KanbanGroup-background: var(--xtd-deep);
+    --KanbanGroup-grouped-bg: var(--xtd-deep);
+    --KanbanColumn__highlight-background: rgba(255, 122, 61, 0.12);
+    --KanbanColumn__highlight-border: rgba(255, 122, 61, 0.35);
+    --KanbanColumn__highlight-selected: var(--xtd-selected);
+    background: var(--xtd-deep);
 }
 
 .o_kanban_renderer .o_kanban_group,
@@ -748,10 +748,10 @@ body {
 .o_kanban_renderer .o_kanban_record:not(.o_kanban_ghost),
 .o_kanban_renderer .o_kanban_quick_create,
 .o_kanban_renderer .o_kanban_record.o-kanban-button-new {
-    background: var(--xtd-surface) !important;
-    border-color: var(--xtd-line) !important;
-    color: var(--xtd-ink) !important;
-    box-shadow: var(--xtd-shadow-sm) !important;
+    background: var(--xtd-surface);
+    border-color: var(--xtd-line);
+    color: var(--xtd-ink);
+    box-shadow: var(--xtd-shadow-sm);
 }
 
 .o_kanban_renderer .o_kanban_record:not(.o_kanban_ghost):hover,
@@ -774,7 +774,7 @@ body {
 .o_kanban_renderer .o_kanban_record .o_field_text,
 .o_kanban_renderer .o_kanban_record .o_field_char,
 .o_kanban_renderer .o_kanban_record .o_field_monetary {
-    color: var(--xtd-ink) !important;
+    color: var(--xtd-ink);
 }
 
 .o_kanban_renderer .o_kanban_record .o_field_empty,

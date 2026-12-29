@@ -101,10 +101,10 @@
         }
 
         .fc-timeGridWeek-view .fc-col-header-cell .o_cw_day_number {
-            font-size: 1.1rem !important;
+            font-size: 1.1rem;
             height: 2.2rem;
             line-height: 2.2rem;
-            padding: 0 !important;
+            padding: 0;
             width: 2.2rem;
         }
 
@@ -165,8 +165,8 @@
                     }
 
                     .fc-daygrid-day-events {
-                        margin-bottom: 0 !important;
-                        min-height: 0 !important;
+                        margin-bottom: 0;
+                        min-height: 0;
                     }
                 }
             }
@@ -174,11 +174,11 @@
             // Odoo deja 15px sobre la primera hora para que quepa su etiqueta: se
             // sustituye por un margen mínimo y la franja se pega a la rejilla.
             .fc-scroller.fc-scroller-liquid-absolute {
-                padding-top: 0 !important;
+                padding-top: 0;
             }
 
             .fc-timegrid-slots tr:first-child .fc-timegrid-slot-label-cushion {
-                margin-top: 2px !important;
+                margin-top: 2px;
             }
 
             .fc-timegrid-divider.fc-cell-shaded {
@@ -194,13 +194,13 @@
 
         // ---------- Línea de la hora actual ----------
         .o_calendar_time_indicator_now {
-            background-color: var(--xtd-cal-accent) !important;
+            background-color: var(--xtd-cal-accent);
             height: 2px !important;
             opacity: 0.85 !important;
         }
 
         .fc-timegrid-now-indicator-line::before {
-            background-color: var(--xtd-cal-accent) !important;
+            background-color: var(--xtd-cal-accent);
             height: 0.6rem !important;
             width: 0.6rem !important;
         }

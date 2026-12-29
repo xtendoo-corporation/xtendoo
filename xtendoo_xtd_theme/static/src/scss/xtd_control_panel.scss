@@ -17,8 +17,8 @@
         .o_searchview:focus-within {
             background: transparent !important;
             border: 0 !important;
-            border-radius: 0 !important;
-            box-shadow: none !important;
+            border-radius: 0;
+            box-shadow: none;
         }
 
         .o_searchview_dropdown_toggler,
@@ -28,11 +28,11 @@
             border: 0 !important;
             border-left: 1px solid var(--xtd-line, #dedbd6) !important;
             border-radius: 0 !important;
-            box-shadow: none !important;
+            box-shadow: none;
         }
 
         input::placeholder {
-            color: var(--xtd-muted, #8b8790) !important;
+            color: var(--xtd-muted, #8b8790);
         }
     }
 

@@ -8,7 +8,7 @@
 
 body .modal {
     .modal-header {
-        background: transparent !important;
+        background: transparent;
         border-bottom: 1px solid var(--xtd-line);
         padding: 1rem 1.5rem;
 
@@ -18,7 +18,7 @@ body .modal {
     }
 
     .modal-footer {
-        background: transparent !important;
+        background: transparent;
         border-top: 1px solid var(--xtd-line);
         gap: .5rem;
         justify-content: flex-start;

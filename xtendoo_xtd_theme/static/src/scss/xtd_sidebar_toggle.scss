@@ -7,34 +7,34 @@ $xtd-sidebar-reorder-width: 360px;
 $xtd-sidebar-menu-top-offset: calc(var(--o-navbar-height, 50px));
 
 .xtd-sidebar-panel {
-    width: $xtd-sidebar-width !important;
+    width: $xtd-sidebar-width;
     left: 0 !important;
-    right: auto !important;
+    right: auto;
     top: $xtd-sidebar-menu-top-offset !important;
-    bottom: auto !important;
-    height: calc(100vh - #{$xtd-sidebar-menu-top-offset}) !important;
-    transform: translateX(0) !important;
+    bottom: auto;
+    height: calc(100vh - #{$xtd-sidebar-menu-top-offset});
+    transform: translateX(0);
     transition: width 0.3s ease !important;
     // Por encima del contenido y sus cabeceras fijas (<= 1030), pero por
     // debajo del fondo de los diálogos (1050): con 1200 la barra y el menú
     // tapaban el borde superior de los diálogos altos ("Buscar más").
-    z-index: 1040 !important;
+    z-index: 1040;
     border-right: 1px solid #e9ecef;
-    background-color: #ffffff !important;
-    visibility: visible !important;
-    display: flex !important;
-    overflow-x: hidden !important;
+    background-color: #ffffff;
+    visibility: visible;
+    display: flex;
+    overflow-x: hidden;
 
     body.xtd-sidebar-hidden & {
         width: $xtd-sidebar-collapsed-width !important;
-        visibility: visible !important;
-        transform: translateX(0) !important;
+        visibility: visible;
+        transform: translateX(0);
         border-right: 0 !important;
     }
 
     .o_burger_menu_content {
-        padding: 0 !important;
-        margin: 0 !important;
+        padding: 0;
+        margin: 0;
         scrollbar-color: var(--xtd-scroll) transparent;
         scrollbar-width: thin;
 
@@ -67,22 +67,22 @@ $xtd-sidebar-menu-top-offset: calc(var(--o-navbar-height, 50px));
         align-items: center;
         width: 100%;
         min-height: 48px;
-        border-radius: 0 !important;
+        border-radius: 0;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
-        padding-left: 18px !important;
-        padding-right: 0 !important;
+        padding-left: 18px;
+        padding-right: 0;
         gap: 1rem;
 
         body.xtd-sidebar-hidden & {
-            justify-content: center !important;
+            justify-content: center;
             padding-left: 0 !important;
             padding-right: 0 !important;
             gap: 0 !important;
         }
 
         &.active {
-            background-color: rgba(var(--primary-rgb), 0.1) !important;
+            background-color: rgba(var(--primary-rgb), 0.1);
             color: var(--primary) !important;
         }
         &:hover:not(.active) {
@@ -104,7 +104,7 @@ $xtd-sidebar-menu-top-offset: calc(var(--o-navbar-height, 50px));
 
         body.xtd-sidebar-hidden & img {
             flex: 0 0 auto;
-            margin: 0 !important;
+            margin: 0;
         }
     }
 
@@ -178,9 +178,9 @@ body.xtd-sidebar-hidden {
     }
 
     .xtd-sidebar-settings {
-        justify-content: center !important;
-        padding-left: 0 !important;
-        gap: 0 !important;
+        justify-content: center;
+        padding-left: 0;
+        gap: 0;
 
         span {
             opacity: 0;
@@ -210,9 +210,9 @@ body.xtd-sidebar-hidden {
 
 /* Ajustes para la barra de navegación */
 .o_main_navbar {
-    margin-left: 0 !important;
+    margin-left: 0;
     position: relative;
-    z-index: 1035 !important;
+    z-index: 1035;
     transition: margin-left 0.3s ease;
 
     .o_menu_brand {
@@ -220,19 +220,19 @@ body.xtd-sidebar-hidden {
     }
 
     body.xtd-sidebar-hidden & {
-        margin-left: 0 !important;
+        margin-left: 0;
     }
 }
 
 .o_xtd_dashboard_home {
-    align-items: center !important;
-    display: inline-flex !important;
-    flex: 0 0 $xtd-sidebar-collapsed-width !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    width: $xtd-sidebar-collapsed-width !important;
-    min-width: $xtd-sidebar-collapsed-width !important;
-    max-width: $xtd-sidebar-collapsed-width !important;
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 $xtd-sidebar-collapsed-width;
+    justify-content: center;
+    padding: 0;
+    width: $xtd-sidebar-collapsed-width;
+    min-width: $xtd-sidebar-collapsed-width;
+    max-width: $xtd-sidebar-collapsed-width;
 
     img {
         width: 30px;
@@ -295,10 +295,10 @@ body.xtd-sidebar-hidden .xtd-sidebar-panel:has(.xtd-sidebar-settings--active) {
         top: 0 !important;
         height: 100vh !important;
         height: 100dvh !important;
-        padding-top: calc(var(--o-navbar-height, 50px) + 32px) !important;
+        padding-top: calc(var(--o-navbar-height, 50px) + 32px);
 
         body.xtd-sidebar-hidden & {
-            transform: translateX(-100%) !important;
+            transform: translateX(-100%);
         }
     }
     .o_action_manager {
@@ -318,7 +318,7 @@ body.xtd-no-sidebar {
     }
 
     .o_action_manager {
-        margin-left: 0 !important;
+        margin-left: 0;
     }
 }
 

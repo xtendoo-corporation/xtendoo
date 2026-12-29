@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 import re
+from pathlib import Path
 
 from odoo.tests import TransactionCase, tagged
 
@@ -153,3 +154,25 @@ class TestXtdThemeCompiledCss(TransactionCase):
             pos, ".pos .button.highlight.btn-primary:hover",
             "background:var(--xtd-burgundy)!important", "color:#fff!important",
         )
+
+    def test_dark_sidebar_links_beat_bootstrap_text_dark(self):
+        """``.text-dark`` de Bootstrap lleva !important: el menú lateral
+        necesita el suyo o los enlaces pierden el blanco en oscuro."""
+        rules = _declarations(
+            self.dark,
+            ".o_app_menu_sidebar.xtd-sidebar-panel .nav-link.text-dark",
+        )
+        self.assertTrue(
+            any(re.search(r"(^|;)\s*color:#(fff|ffffff)!important", r) for r in rules),
+            rules,
+        )
+
+
+@tagged("post_install", "-at_install")
+class TestXtdThemeForcedStyles(TransactionCase):
+    def test_important_budget(self):
+        """Tope de ``!important``: se puede bajar, no subir sin motivo."""
+        root = Path(__file__).parents[1] / "static" / "src" / "scss"
+        total = sum(f.read_text().count("!important") for f in root.rglob("*.scss"))
+
+        self.assertLessEqual(total, 562)

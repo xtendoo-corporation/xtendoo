@@ -14,45 +14,45 @@
     .o_nav_entry,
     .o-dropdown-item,
     .dropdown-toggle:not(.o-dropdown-toggle-custo) {
-        text-decoration: none !important;
+        text-decoration: none;
 
         &:hover,
         &:focus,
         &:active {
-            text-decoration: none !important;
+            text-decoration: none;
         }
     }
 
     .o_menu_brand {
         align-self: center;
-        font-size: 1rem !important;
-        font-weight: 500 !important;
-        line-height: 1.2 !important;
-        min-height: 28px !important;
-        height: 28px !important;
-        margin: 0 0.18rem !important;
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
-        padding-left: 0.95rem !important;
-        padding-right: 0.95rem !important;
-        border: 1px solid transparent !important;
+        font-size: 1rem;
+        font-weight: 500;
+        line-height: 1.2;
+        min-height: 28px;
+        height: 28px;
+        margin: 0 0.18rem;
+        padding-top: 0;
+        padding-bottom: 0;
+        padding-left: 0.95rem;
+        padding-right: 0.95rem;
+        border: 1px solid transparent;
         border-radius: 10px !important;
-        background: transparent !important;
-        color: var(--xtd-ink) !important;
+        background: transparent;
+        color: var(--xtd-ink);
         transition:
             background-color 0.15s ease,
             border-color 0.15s ease,
             color 0.15s ease !important;
 
         &, * {
-            text-decoration: none !important;
+            text-decoration: none;
         }
 
         &:hover,
         &:focus {
-            background: var(--NavBar-entry-backgroundColor--hover) !important;
-            border-color: transparent !important;
-            color: #ffffff !important;
+            background: var(--NavBar-entry-backgroundColor--hover);
+            border-color: transparent;
+            color: #ffffff;
         }
     }
 
@@ -67,17 +67,17 @@
         .o_nav_entry,
         .dropdown-toggle:not(.o-dropdown-toggle-custo) {
             align-self: center;
-            min-height: 28px !important;
-            height: 28px !important;
-            font-weight: 500 !important;
-            line-height: 1.2 !important;
-            padding-top: 0 !important;
-            padding-bottom: 0 !important;
-            padding-left: 0.95rem !important;
-            padding-right: 0.95rem !important;
+            min-height: 28px;
+            height: 28px;
+            font-weight: 500;
+            line-height: 1.2;
+            padding-top: 0;
+            padding-bottom: 0;
+            padding-left: 0.95rem;
+            padding-right: 0.95rem;
 
             span {
-                line-height: 1.2 !important;
+                line-height: 1.2;
             }
         }
     }
@@ -96,20 +96,20 @@
 }
 
 .o_main_navbar .o_menu_brand {
-    background: transparent !important;
-    border: 1px solid transparent !important;
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: 10px !important;
-    min-height: 28px !important;
-    height: 28px !important;
+    min-height: 28px;
+    height: 28px;
 }
 
 .o_main_navbar .o_menu_brand:hover,
 .o_main_navbar .o_menu_brand:focus,
 .o_main_navbar .o_menu_brand:focus-visible {
-    background: var(--NavBar-entry-backgroundColor--active) !important;
-    border-color: var(--NavBar-entry-borderColor-active) !important;
-    color: #ffffff !important;
-    box-shadow: none !important;
+    background: var(--NavBar-entry-backgroundColor--active);
+    border-color: var(--NavBar-entry-borderColor-active);
+    color: #ffffff;
+    box-shadow: none;
 }
 
 .o_main_navbar a.o_menu_brand.o-dropdown-item.dropdown-item:hover,
@@ -127,21 +127,21 @@
 }
 
 .o_grid_apps_menu__button {
-    background: transparent !important;
+    background: transparent;
     border: 0 !important;
-    border-radius: 0 !important;
+    border-radius: 0;
     color: var(--xtd-ink) !important;
 }
 
 .o_menu_systray {
     align-items: center;
-    gap: 0.1rem !important;
+    gap: 0.1rem;
 
     > * {
         display: flex;
         align-items: center;
-        margin: 0 0.18rem !important;
-        border-radius: 8px !important;
+        margin: 0 0.18rem;
+        border-radius: 8px;
         transition: background 0.15s ease !important;
 
         &:hover {
@@ -158,24 +158,24 @@
         align-self: center;
         display: inline-flex;
         justify-content: center;
-        min-height: 28px !important;
-        height: 28px !important;
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
-        border-radius: 10px !important;
+        min-height: 28px;
+        height: 28px;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-radius: 10px;
         position: relative;
         z-index: 1;
     }
 }
 
 .o_app_menu_sidebar {
-    background: var(--xtd-chrome) !important;
+    background: var(--xtd-chrome);
     border-color: var(--xtd-line) !important;
 }
 
 .o_app_menu_sidebar.xtd-sidebar-panel,
 .xtd-sidebar-panel {
-    background: var(--xtd-chrome) !important;
+    background: var(--xtd-chrome);
     border-right: 1px solid var(--xtd-line) !important;
     box-shadow: none !important;
     color: var(--xtd-ink) !important;
@@ -202,7 +202,7 @@
     }
 
     .nav-link {
-        background: transparent !important;
+        background: transparent;
         border-radius: 10px !important;
         color: #ffffff !important;
         min-height: 2.75rem;
@@ -225,24 +225,24 @@
         &:hover,
         &:focus {
             background: rgba(255, 255, 255, 0.07) !important;
-            color: #ffffff !important;
+            color: #ffffff;
         }
 
         &.active {
             background: linear-gradient(90deg, rgba(255, 122, 61, 0.18), rgba(255, 122, 61, 0.06)) !important;
-            box-shadow: inset 3px 0 0 var(--xtd-orange) !important;
-            color: #ffffff !important;
+            box-shadow: inset 3px 0 0 var(--xtd-orange);
+            color: #ffffff;
         }
     }
 
     .xtd-sidebar-settings {
-        background: var(--xtd-surface) !important;
-        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
-        color: var(--xtd-ink) !important;
+        background: var(--xtd-surface);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--xtd-ink);
 
         i,
         span {
-            color: inherit !important;
+            color: inherit;
         }
 
         &:hover,
